@@ -40,7 +40,10 @@ return new class extends Migration
             $table->text('review_notes')->nullable();
             $table->timestamps();
 
-            $table->unique(['company_id', 'bank_account_id', 'statement_date']);
+            $table->unique(
+                ['company_id', 'bank_account_id', 'statement_date'],
+                'bank_recon_company_account_date_uq',
+            );
             $table->index(['company_id', 'status']);
         });
     }

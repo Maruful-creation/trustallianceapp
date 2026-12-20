@@ -1,0 +1,15 @@
+.git
+.vercel
+.env
+.env.*
+!.env.example
+node_modules
+vendor
+tests
+storage/**
+database/database.sqlite
+database/*.sql
+public/build
+public/hot
+composer-setup.php
+.phpunit.result.cache

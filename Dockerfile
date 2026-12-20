@@ -10,7 +10,7 @@ FROM node:22-alpine AS assets
 WORKDIR /app
 
 COPY package.json package-lock.json ./
-RUN npm ci
+RUN npm ci --include=dev
 
 COPY vite.config.js ./
 COPY resources ./resources

@@ -2,17 +2,13 @@
 
 namespace App\Providers;
 
-use App\Filesystem\VercelBlobAdapter;
 use App\Models\Company;
 use App\Models\User;
 use App\Support\CompanyContext;
-use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
-use League\Flysystem\Filesystem;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -29,19 +25,6 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        Storage::extend('vercel_blob', function ($app, array $config): FilesystemAdapter {
-            $adapter = new VercelBlobAdapter(
-                $config['token'] ?? '',
-                $config['store_id'] ?? ''
-            );
-
-            return new FilesystemAdapter(
-                new Filesystem($adapter, $config),
-                $adapter,
-                $config
-            );
-        });
-
         Gate::before(static function (?User $user): ?bool {
             return $user !== null && $user->role === 'Super Admin' ? true : null;
         });

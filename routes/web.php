@@ -129,10 +129,6 @@ Route::middleware(['auth', 'company.context'])->group(function () {
     Route::get('/company-logos/{path}', [ErpController::class, 'showCompanyLogo'])
         ->where('path', '.*')
         ->name('company.logo');
-    Route::get('/blob-upload/authorization', [ErpController::class, 'authorizeBlobUpload'])
-        ->middleware('throttle:60,1')
-        ->name('blob-upload.authorization');
-
     Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/', [AdminController::class, 'dashboard'])->name('dashboard');
         Route::get('/users', [AdminController::class, 'users'])->name('users');

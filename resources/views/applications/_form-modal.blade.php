@@ -1,6 +1,6 @@
 <div class="modal fade member-application-modal" id="memberApplicationModal" tabindex="-1" aria-labelledby="memberApplicationModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
-        <form method="POST" action="{{ $formAction }}" enctype="multipart/form-data" class="modal-content" data-blob-upload="{{ config('filesystems.member_documents_disk') === 'vercel_blob' ? 'true' : 'false' }}" data-blob-upload-user="{{ auth()->id() }}">
+        <form method="POST" action="{{ $formAction }}" enctype="multipart/form-data" class="modal-content">
             @csrf
             <div class="modal-header">
                 <h5 class="modal-title" id="memberApplicationModalLabel">New Member Application</h5>

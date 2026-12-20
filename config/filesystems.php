@@ -88,13 +88,6 @@ return [
             'throw' => true,
         ],
 
-        'vercel_blob' => [
-            'driver' => 'vercel_blob',
-            'token' => env('BLOB_READ_WRITE_TOKEN'),
-            'store_id' => env('BLOB_STORE_ID'),
-            'throw' => true,
-        ],
-
     ],
 
     /*

@@ -10,7 +10,7 @@
     </a>
 </div>
 <div class="card">
-    <form method="POST" action="{{ route('members.update', $member) }}" enctype="multipart/form-data" data-blob-upload="{{ config('filesystems.member_documents_disk') === 'vercel_blob' ? 'true' : 'false' }}" data-blob-upload-user="{{ auth()->id() }}">
+    <form method="POST" action="{{ route('members.update', $member) }}" enctype="multipart/form-data">
         @csrf
         @method('PUT')
         <div class="card-body">

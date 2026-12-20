@@ -8,11 +8,10 @@ use Database\Seeders\ErpSeeder;
 use Database\Seeders\RoleModulePermissionSeeder;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\Client\Request as ClientRequest;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -30,6 +29,14 @@ class ErpSmokeTest extends TestCase
     private function companyId(): int
     {
         return (int) DB::table('companies')->orderBy('id')->value('id');
+    }
+
+    private function configureBootstrapAdminCredentials(): void
+    {
+        config([
+            'erp.bootstrap_admin.email' => 'seed-admin@example.test',
+            'erp.bootstrap_admin.password' => 'test-only-bootstrap-password-123',
+        ]);
     }
 
     public function test_login_page_is_available(): void
@@ -2383,216 +2390,6 @@ class ErpSmokeTest extends TestCase
             ->assertSee('Awaiting transfer review');
     }
 
-    public function test_application_register_accepts_owner_scoped_private_blob_uploads(): void
-    {
-        $admin = User::factory()->create(['role' => 'Super Admin']);
-        $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/dC0AAAAASUVORK5CYII=');
-        $pdf = "%PDF-1.4\n1 0 obj<<>>endobj\n%%EOF";
-        $prefix = 'member-documents/users/'.$admin->id.'/';
-        $blobs = [
-            $prefix.'member-nid.pdf' => $pdf,
-            $prefix.'profile.png' => $png,
-            $prefix.'signature.png' => $png,
-            $prefix.'nominee.png' => $png,
-            $prefix.'nominee-nid.pdf' => $pdf,
-        ];
-        config([
-            'filesystems.member_documents_disk' => 'vercel_blob',
-            'filesystems.disks.vercel_blob' => [
-                'driver' => 'vercel_blob',
-                'token' => 'test-token',
-                'store_id' => 'test-store',
-                'throw' => true,
-            ],
-        ]);
-        Storage::forgetDisk('vercel_blob');
-        Http::fake(function (ClientRequest $request) use ($blobs) {
-            $path = ltrim(rawurldecode((string) parse_url($request->url(), PHP_URL_PATH)), '/');
-
-            if ($request->method() === 'HEAD' && isset($blobs[$path])) {
-                return Http::response('', 200, ['Content-Length' => (string) strlen($blobs[$path])]);
-            }
-
-            if ($request->method() === 'GET' && isset($blobs[$path])) {
-                return Http::response($blobs[$path]);
-            }
-
-            return Http::response('', 404);
-        });
-
-        $this->actingAs($admin)
-            ->get(route('blob-upload.authorization'))
-            ->assertOk()
-            ->assertJson(['user_id' => (string) $admin->id]);
-
-        $paths = array_keys($blobs);
-        $this->actingAs($admin)
-            ->post('/applications/register', [
-                'full_name' => 'Private Blob Application',
-                'mobile' => '01700000070',
-                'committed_share_quantity' => '10',
-                'blob_uploads' => [
-                    'nid_document' => $paths[0],
-                    'profile_image' => $paths[1],
-                    'signature_image' => $paths[2],
-                    'nominees' => [[
-                        'photo' => $paths[3],
-                        'nid_document' => $paths[4],
-                    ]],
-                ],
-                'nominees' => [[
-                    'name' => 'Blob Nominee',
-                    'relationship' => 'Spouse',
-                    'mobile' => '01700000071',
-                    'nid_number' => 'BLOB-NOMINEE',
-                    'percentage' => '100',
-                ]],
-            ])
-            ->assertRedirect(route('applications.register'));
-
-        $member = \App\Models\Member::where('full_name', 'Private Blob Application')->firstOrFail();
-        $this->assertSame($paths[0], $member->nid_document_path);
-        $this->assertSame($paths[1], $member->profile_image_path);
-        $this->assertSame($paths[2], $member->signature_image_path);
-        $this->assertSame($paths[3], $member->nominees()->firstOrFail()->photo_path);
-        $this->assertSame($paths[4], $member->nominees()->firstOrFail()->nid_document_path);
-    }
-
-    public function test_member_blob_upload_authorization_rejects_users_without_member_permissions(): void
-    {
-        $operator = User::factory()->create(['role' => 'Operator']);
-        DB::table('role_module_permissions')
-            ->where('role', 'Operator')
-            ->update(['can_view' => false]);
-
-        $this->actingAs($operator)
-            ->get(route('blob-upload.authorization'))
-            ->assertForbidden();
-    }
-
-    public function test_application_rejects_blob_paths_owned_by_another_user(): void
-    {
-        $admin = User::factory()->create(['role' => 'Super Admin']);
-        config([
-            'filesystems.member_documents_disk' => 'vercel_blob',
-            'filesystems.disks.vercel_blob' => [
-                'driver' => 'vercel_blob',
-                'token' => 'test-token',
-                'store_id' => 'test-store',
-                'throw' => true,
-            ],
-        ]);
-        Storage::forgetDisk('vercel_blob');
-        Http::preventStrayRequests();
-        $prefix = 'member-documents/users/'.($admin->id + 1).'/';
-
-        $this->actingAs($admin)
-            ->post('/applications/register', [
-                'full_name' => 'Forged Blob Application',
-                'mobile' => '01700000075',
-                'committed_share_quantity' => '10',
-                'blob_uploads' => [
-                    'nid_document' => $prefix.'nid.pdf',
-                    'profile_image' => $prefix.'profile.png',
-                    'signature_image' => $prefix.'signature.png',
-                    'nominees' => [[
-                        'photo' => $prefix.'nominee.png',
-                        'nid_document' => $prefix.'nominee-id.pdf',
-                    ]],
-                ],
-                'nominees' => [[
-                    'name' => 'Forged Nominee',
-                    'relationship' => 'Spouse',
-                    'mobile' => '01700000076',
-                    'nid_number' => 'FORGED-NOMINEE',
-                    'percentage' => '100',
-                ]],
-            ])
-            ->assertSessionHasErrors('nid_document');
-
-        $this->assertDatabaseMissing('members', ['full_name' => 'Forged Blob Application']);
-    }
-
-    public function test_super_admin_can_replace_member_documents_with_private_blob_paths(): void
-    {
-        $admin = User::factory()->create(['role' => 'Super Admin']);
-        $member = \App\Models\Member::create([
-            'member_code' => 'TA-BLOB-UPDATE',
-            'full_name' => 'Blob Update Member',
-            'mobile' => '01700000072',
-            'status' => 'active',
-            'committed_share_quantity' => '10',
-        ]);
-        $nominee = $member->nominees()->create([
-            'name' => 'Blob Update Nominee',
-            'relationship' => 'Spouse',
-            'mobile' => '01700000073',
-            'nid_number' => 'BLOB-UPDATE-NID',
-            'percentage' => '100',
-            'photo_path' => 'member-documents/old-nominee.png',
-            'nid_document_path' => 'member-documents/old-nominee-id.pdf',
-        ]);
-        $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/dC0AAAAASUVORK5CYII=');
-        $pdf = "%PDF-1.4\n1 0 obj<<>>endobj\n%%EOF";
-        $prefix = 'member-documents/users/'.$admin->id.'/';
-        $blobs = [
-            $prefix.'replacement-nid.pdf' => $pdf,
-            $prefix.'replacement-nominee.png' => $png,
-        ];
-        config([
-            'filesystems.member_documents_disk' => 'vercel_blob',
-            'filesystems.disks.vercel_blob' => [
-                'driver' => 'vercel_blob',
-                'token' => 'test-token',
-                'store_id' => 'test-store',
-                'throw' => true,
-            ],
-        ]);
-        Storage::forgetDisk('vercel_blob');
-        Http::fake(function (ClientRequest $request) use ($blobs) {
-            $path = ltrim(rawurldecode((string) parse_url($request->url(), PHP_URL_PATH)), '/');
-
-            if ($request->method() === 'HEAD' && isset($blobs[$path])) {
-                return Http::response('', 200, ['Content-Length' => (string) strlen($blobs[$path])]);
-            }
-
-            if ($request->method() === 'GET' && isset($blobs[$path])) {
-                return Http::response($blobs[$path]);
-            }
-
-            return Http::response('', 404);
-        });
-
-        $paths = array_keys($blobs);
-        $this->actingAs($admin)
-            ->put(route('members.update', $member), [
-                'full_name' => 'Updated Blob Member',
-                'mobile' => '01700000074',
-                'email' => '',
-                'committed_share_quantity' => '20',
-                'blob_uploads' => [
-                    'nid_document' => $paths[0],
-                    'nominees' => [[
-                        'photo' => $paths[1],
-                    ]],
-                ],
-                'nominees' => [[
-                    'id' => $nominee->id,
-                    'name' => 'Blob Update Nominee',
-                    'relationship' => 'Spouse',
-                    'mobile' => '01700000073',
-                    'nid_number' => 'BLOB-UPDATE-NID',
-                    'percentage' => '100',
-                ]],
-            ])
-            ->assertRedirect(route('members.show', $member));
-
-        $member->refresh();
-        $nominee->refresh();
-        $this->assertSame($paths[0], $member->nid_document_path);
-        $this->assertSame($paths[1], $nominee->photo_path);
-    }
-
     public function test_application_register_form_creates_pending_application(): void
     {
         Storage::fake('local');
@@ -3414,6 +3211,7 @@ class ErpSmokeTest extends TestCase
 
     public function test_demo_member_seed_does_not_link_the_super_admin_login(): void
     {
+        $this->configureBootstrapAdminCredentials();
         $this->seed(ErpSeeder::class);
 
         $this->assertDatabaseHas('members', [
@@ -3425,6 +3223,7 @@ class ErpSmokeTest extends TestCase
 
     public function test_erp_seeder_creates_initial_face_value_nav_as_a_draft(): void
     {
+        $this->configureBootstrapAdminCredentials();
         $this->seed(ErpSeeder::class);
 
         $this->assertDatabaseHas('nav_rates', [
@@ -3432,5 +3231,43 @@ class ErpSmokeTest extends TestCase
             'status' => 'draft',
             'calculation_mode' => 'manual',
         ]);
+    }
+
+    public function test_erp_seeder_requires_explicit_bootstrap_admin_credentials(): void
+    {
+        config([
+            'erp.bootstrap_admin.email' => null,
+            'erp.bootstrap_admin.password' => null,
+        ]);
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('Set ERP_ADMIN_EMAIL');
+        $this->seed(ErpSeeder::class);
+    }
+
+    public function test_erp_seeder_rejects_a_weak_bootstrap_admin_password(): void
+    {
+        config([
+            'erp.bootstrap_admin.email' => 'seed-admin@example.test',
+            'erp.bootstrap_admin.password' => 'short-password',
+        ]);
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('Set ERP_ADMIN_EMAIL');
+        $this->seed(ErpSeeder::class);
+    }
+
+    public function test_erp_seeder_does_not_reset_an_existing_admin_password(): void
+    {
+        $this->configureBootstrapAdminCredentials();
+        $this->seed(ErpSeeder::class);
+
+        $admin = User::where('email', 'seed-admin@example.test')->firstOrFail();
+        $replacementPassword = 'replacement-test-password-456';
+        $admin->forceFill(['password' => Hash::make($replacementPassword)])->save();
+
+        $this->seed(ErpSeeder::class);
+
+        $this->assertTrue(Hash::check($replacementPassword, $admin->fresh()->password));
     }
 }

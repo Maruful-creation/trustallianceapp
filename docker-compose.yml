@@ -1,0 +1,60 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      APP_NAME: Trust Alliance ERP
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_KEY: ${APP_KEY:?Set APP_KEY in Dockploy}
+      APP_URL: ${APP_URL:?Set APP_URL in Dockploy}
+      ERP_ADMIN_EMAIL: ${ERP_ADMIN_EMAIL:-}
+      ERP_ADMIN_PASSWORD: ${ERP_ADMIN_PASSWORD:-}
+      LOG_CHANNEL: stderr
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_DATABASE: ${MYSQL_DATABASE:-trustalliance}
+      DB_USERNAME: ${MYSQL_USER:-trustalliance}
+      DB_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in Dockploy}
+      SESSION_DRIVER: database
+      CACHE_STORE: database
+      QUEUE_CONNECTION: database
+      FILESYSTEM_DISK: local
+      MEMBER_DOCUMENTS_DISK: local
+    command:
+      - /bin/sh
+      - -lc
+      - php artisan migrate --force && exec frankenphp run --config /etc/frankenphp/Caddyfile
+    expose:
+      - "80"
+    volumes:
+      - app-storage:/app/storage/app
+
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-trustalliance}
+      MYSQL_USER: ${MYSQL_USER:-trustalliance}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in Dockploy}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in Dockploy}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - mysqladmin ping --host=127.0.0.1 --user=root --password="$${MYSQL_ROOT_PASSWORD}" --silent
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+volumes:
+  mysql-data:
+  app-storage:

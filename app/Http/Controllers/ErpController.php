@@ -13,7 +13,6 @@ use App\Models\ShareTransaction;
 use App\Models\ShareTransfer;
 use App\Models\User;
 use App\Support\CompanyContext;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -866,17 +865,9 @@ class ErpController extends Controller
             'email' => ['nullable', 'email', 'max:255'],
             'profession' => ['nullable', 'string', 'max:255'],
             'committed_share_quantity' => ['required', 'numeric', 'min:0.0001', 'max:9999999999999999'],
-            'nid_document' => ['required_without:blob_uploads.nid_document', 'nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
-            'profile_image' => ['required_without:blob_uploads.profile_image', 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
-            'signature_image' => ['required_without:blob_uploads.signature_image', 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
-            'blob_uploads' => ['sometimes', 'array:nid_document,profile_image,signature_image,nominees'],
-            'blob_uploads.nid_document' => ['nullable', 'string', 'max:1024'],
-            'blob_uploads.profile_image' => ['nullable', 'string', 'max:1024'],
-            'blob_uploads.signature_image' => ['nullable', 'string', 'max:1024'],
-            'blob_uploads.nominees' => ['sometimes', 'array'],
-            'blob_uploads.nominees.*' => ['array:photo,nid_document'],
-            'blob_uploads.nominees.*.photo' => ['nullable', 'string', 'max:1024'],
-            'blob_uploads.nominees.*.nid_document' => ['nullable', 'string', 'max:1024'],
+            'nid_document' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
+            'profile_image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'signature_image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'nominees' => ['required', 'array', 'min:1'],
             'nominees.*.name' => ['required', 'string', 'max:255'],
             'nominees.*.relationship' => ['required', 'string', 'max:100'],
@@ -891,7 +882,7 @@ class ErpController extends Controller
         $uploadErrors = [];
         foreach ($nominees as $index => $nominee) {
             foreach (['photo', 'nid_document'] as $field) {
-                if (!$request->hasFile("nominees.$index.$field") && !$request->filled("blob_uploads.nominees.$index.$field")) {
+                if (!$request->hasFile("nominees.$index.$field")) {
                     $uploadErrors["nominees.$index.$field"] = 'This document is required.';
                 }
             }
@@ -915,24 +906,12 @@ class ErpController extends Controller
             'profile_image' => 'profile_image_path',
             'signature_image' => 'signature_image_path',
         ];
-        $rootBlobPaths = [
-            'nid_document' => $this->resolveBlobUploadPath($request, 'nid_document', 'blob_uploads.nid_document', ['image/jpeg', 'image/png', 'application/pdf'], 5120, false),
-            'profile_image' => $this->resolveBlobUploadPath($request, 'profile_image', 'blob_uploads.profile_image', ['image/jpeg', 'image/png', 'image/webp'], 2048, true),
-            'signature_image' => $this->resolveBlobUploadPath($request, 'signature_image', 'blob_uploads.signature_image', ['image/jpeg', 'image/png', 'image/webp'], 2048, true),
-        ];
-        $nomineeBlobPaths = [];
-        foreach ($nominees as $index => $nominee) {
-            $nomineeBlobPaths[$index] = [
-                'photo' => $this->resolveBlobUploadPath($request, "nominees.$index.photo", "blob_uploads.nominees.$index.photo", ['image/jpeg', 'image/png', 'image/webp'], 2048, true),
-                'nid_document' => $this->resolveBlobUploadPath($request, "nominees.$index.nid_document", "blob_uploads.nominees.$index.nid_document", ['image/jpeg', 'image/png', 'application/pdf'], 5120, false),
-            ];
-        }
-        $memberData = array_diff_key($data, array_flip(array_merge(array_keys($uploadFields), ['nominees', 'blob_uploads'])));
+        $memberData = array_diff_key($data, array_flip(array_merge(array_keys($uploadFields), ['nominees'])));
         $storedPaths = [];
         $saved = false;
 
         try {
-            $member = DB::transaction(function () use ($memberData, $nominees, $uploadFields, $request, $rootBlobPaths, $nomineeBlobPaths, &$storedPaths) {
+            $member = DB::transaction(function () use ($memberData, $nominees, $uploadFields, $request, &$storedPaths) {
                 $member = Member::create($memberData + [
                     'member_code' => Member::nextMemberCode(app(CompanyContext::class)->id()),
                     'status' => 'pending',
@@ -940,7 +919,7 @@ class ErpController extends Controller
                 $documentPaths = [];
 
                 foreach ($uploadFields as $field => $column) {
-                    $path = $rootBlobPaths[$field] ?? $request->file($field)->store('member-documents/' . $member->id, config('filesystems.member_documents_disk'));
+                    $path = $request->file($field)->store('member-documents/' . $member->id, config('filesystems.member_documents_disk'));
                     if (!is_string($path)) {
                         throw new RuntimeException('Unable to store the uploaded member document.');
                     }
@@ -952,13 +931,13 @@ class ErpController extends Controller
                 $member->update($documentPaths);
 
                 foreach ($nominees as $index => $nomineeData) {
-                    $photoPath = $nomineeBlobPaths[$index]['photo'] ?? $request->file("nominees.$index.photo")->store('member-documents/' . $member->id . '/nominees', config('filesystems.member_documents_disk'));
+                    $photoPath = $request->file("nominees.$index.photo")->store('member-documents/' . $member->id . '/nominees', config('filesystems.member_documents_disk'));
                     if (!is_string($photoPath)) {
                         throw new RuntimeException('Unable to store the uploaded nominee photo.');
                     }
                     $storedPaths[] = $photoPath;
 
-                    $nidPath = $nomineeBlobPaths[$index]['nid_document'] ?? $request->file("nominees.$index.nid_document")->store('member-documents/' . $member->id . '/nominees', config('filesystems.member_documents_disk'));
+                    $nidPath = $request->file("nominees.$index.nid_document")->store('member-documents/' . $member->id . '/nominees', config('filesystems.member_documents_disk'));
                     if (!is_string($nidPath)) {
                         throw new RuntimeException('Unable to store the uploaded nominee NID document.');
                     }
@@ -1028,14 +1007,6 @@ class ErpController extends Controller
             'nid_document' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
             'profile_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'signature_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
-            'blob_uploads' => ['sometimes', 'array:nid_document,profile_image,signature_image,nominees'],
-            'blob_uploads.nid_document' => ['nullable', 'string', 'max:1024'],
-            'blob_uploads.profile_image' => ['nullable', 'string', 'max:1024'],
-            'blob_uploads.signature_image' => ['nullable', 'string', 'max:1024'],
-            'blob_uploads.nominees' => ['sometimes', 'array'],
-            'blob_uploads.nominees.*' => ['array:photo,nid_document'],
-            'blob_uploads.nominees.*.photo' => ['nullable', 'string', 'max:1024'],
-            'blob_uploads.nominees.*.nid_document' => ['nullable', 'string', 'max:1024'],
             'nominees' => ['required', 'array', 'min:1'],
             'nominees.*.id' => ['nullable', 'integer', 'distinct'],
             'nominees.*.name' => ['required', 'string', 'max:255'],
@@ -1067,10 +1038,10 @@ class ErpController extends Controller
                 continue;
             }
 
-            if ($id === null && !$request->hasFile("nominees.$index.photo") && !$request->filled("blob_uploads.nominees.$index.photo")) {
+            if ($id === null && !$request->hasFile("nominees.$index.photo")) {
                 $nomineeErrors["nominees.$index.photo"] = 'A photo is required for a new nominee.';
             }
-            if ($id === null && !$request->hasFile("nominees.$index.nid_document") && !$request->filled("blob_uploads.nominees.$index.nid_document")) {
+            if ($id === null && !$request->hasFile("nominees.$index.nid_document")) {
                 $nomineeErrors["nominees.$index.nid_document"] = 'An NID copy is required for a new nominee.';
             }
         }
@@ -1083,19 +1054,7 @@ class ErpController extends Controller
             'profile_image' => 'profile_image_path',
             'signature_image' => 'signature_image_path',
         ];
-        $rootBlobPaths = [
-            'nid_document' => $this->resolveBlobUploadPath($request, 'nid_document', 'blob_uploads.nid_document', ['image/jpeg', 'image/png', 'application/pdf'], 5120, false),
-            'profile_image' => $this->resolveBlobUploadPath($request, 'profile_image', 'blob_uploads.profile_image', ['image/jpeg', 'image/png', 'image/webp'], 2048, true),
-            'signature_image' => $this->resolveBlobUploadPath($request, 'signature_image', 'blob_uploads.signature_image', ['image/jpeg', 'image/png', 'image/webp'], 2048, true),
-        ];
-        $nomineeBlobPaths = [];
-        foreach ($nominees as $index => $nominee) {
-            $nomineeBlobPaths[$index] = [
-                'photo' => $this->resolveBlobUploadPath($request, "nominees.$index.photo", "blob_uploads.nominees.$index.photo", ['image/jpeg', 'image/png', 'image/webp'], 2048, true),
-                'nid_document' => $this->resolveBlobUploadPath($request, "nominees.$index.nid_document", "blob_uploads.nominees.$index.nid_document", ['image/jpeg', 'image/png', 'application/pdf'], 5120, false),
-            ];
-        }
-        $memberData = array_diff_key($data, array_flip(array_merge(array_keys($memberUploadFields), ['nominees', 'blob_uploads'])));
+        $memberData = array_diff_key($data, array_flip(array_merge(array_keys($memberUploadFields), ['nominees'])));
         $beforeSnapshot = $this->memberHistorySnapshot($member->load('nominees'));
         $newPaths = [];
         $oldPaths = [];
@@ -1104,15 +1063,14 @@ class ErpController extends Controller
         $saved = false;
 
         try {
-            DB::transaction(function () use ($member, $memberData, $memberUploadFields, $nominees, $existingNominees, $request, $rootBlobPaths, $nomineeBlobPaths, $beforeSnapshot, &$newPaths, &$oldPaths, &$replacedDocuments, &$replacedNomineeDocuments) {
+            DB::transaction(function () use ($member, $memberData, $memberUploadFields, $nominees, $existingNominees, $request, $beforeSnapshot, &$newPaths, &$oldPaths, &$replacedDocuments, &$replacedNomineeDocuments) {
                 $memberDocumentUpdates = [];
                 foreach ($memberUploadFields as $field => $column) {
-                    $blobPath = $rootBlobPaths[$field] ?? null;
-                    if (!$request->hasFile($field) && $blobPath === null) {
+                    if (!$request->hasFile($field)) {
                         continue;
                     }
 
-                    $path = $blobPath ?? $request->file($field)->store('member-documents/' . $member->id, config('filesystems.member_documents_disk'));
+                    $path = $request->file($field)->store('member-documents/' . $member->id, config('filesystems.member_documents_disk'));
                     if (!is_string($path)) {
                         throw new RuntimeException('Unable to store the uploaded member document.');
                     }
@@ -1141,12 +1099,11 @@ class ErpController extends Controller
                     $nomineeReplacements = [];
 
                     foreach (['photo' => 'photo_path', 'nid_document' => 'nid_document_path'] as $field => $column) {
-                        $blobPath = $nomineeBlobPaths[$index][$field] ?? null;
-                        if (!$request->hasFile("nominees.$index.$field") && $blobPath === null) {
+                        if (!$request->hasFile("nominees.$index.$field")) {
                             continue;
                         }
 
-                        $path = $blobPath ?? $request->file("nominees.$index.$field")->store('member-documents/' . $member->id . '/nominees', config('filesystems.member_documents_disk'));
+                        $path = $request->file("nominees.$index.$field")->store('member-documents/' . $member->id . '/nominees', config('filesystems.member_documents_disk'));
                         if (!is_string($path)) {
                             throw new RuntimeException('Unable to store the uploaded nominee document.');
                         }
@@ -1216,68 +1173,6 @@ class ErpController extends Controller
         }
 
         return redirect()->route('members.show', $member)->with('success', 'Member profile updated.');
-    }
-
-    private function resolveBlobUploadPath(
-        Request $request,
-        string $fileField,
-        string $blobField,
-        array $allowedMimeTypes,
-        int $maxKilobytes,
-        bool $mustBeImage
-    ): ?string {
-        $path = $request->input($blobField);
-        if ($path === null || $path === '') {
-            return null;
-        }
-
-        if (
-            !is_string($path)
-            || $request->hasFile($fileField)
-            || config('filesystems.member_documents_disk') !== 'vercel_blob'
-        ) {
-            $this->rejectBlobUpload($fileField);
-        }
-
-        $userId = (string) $request->user()->getAuthIdentifier();
-        $ownerPrefix = 'member-documents/users/'.$userId.'/';
-        $segments = explode('/', $path);
-        if (
-            !str_starts_with($path, $ownerPrefix)
-            || str_contains($path, '//')
-            || in_array('.', $segments, true)
-            || in_array('..', $segments, true)
-        ) {
-            $this->rejectBlobUpload($fileField);
-        }
-
-        $disk = Storage::disk('vercel_blob');
-        if (!$disk->exists($path)) {
-            $this->rejectBlobUpload($fileField);
-        }
-
-        $contents = $disk->get($path);
-        if (strlen($contents) > $maxKilobytes * 1024) {
-            $this->rejectBlobUpload($fileField);
-        }
-
-        $mimeType = (new \finfo(FILEINFO_MIME_TYPE))->buffer($contents);
-        if (!is_string($mimeType) || !in_array($mimeType, $allowedMimeTypes, true)) {
-            $this->rejectBlobUpload($fileField);
-        }
-
-        if ($mustBeImage && @getimagesizefromstring($contents) === false) {
-            $this->rejectBlobUpload($fileField);
-        }
-
-        return $path;
-    }
-
-    private function rejectBlobUpload(string $field): never
-    {
-        throw ValidationException::withMessages([
-            $field => 'The selected file is invalid.',
-        ]);
     }
 
     private function memberHistorySnapshot(Member $member): array
@@ -1397,25 +1292,6 @@ class ErpController extends Controller
             'Cache-Control' => 'private, no-store',
             'X-Content-Type-Options' => 'nosniff',
         ], 'inline');
-    }
-
-    public function authorizeBlobUpload(Request $request): JsonResponse
-    {
-        $user = $request->user();
-        $canUploadMemberDocuments = $user->role === 'Super Admin'
-            || DB::table('role_module_permissions')
-                ->where('role', $user->role)
-                ->whereIn('module_key', ['members', 'applications'])
-                ->where('can_view', true)
-                ->exists();
-
-        abort_unless($canUploadMemberDocuments, 403);
-
-        return response()->json(
-            ['user_id' => (string) $user->getAuthIdentifier()],
-            200,
-            ['Cache-Control' => 'private, no-store']
-        );
     }
 
     public function downloadNomineeDocument(

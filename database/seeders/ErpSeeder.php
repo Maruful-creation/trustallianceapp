@@ -19,10 +19,32 @@ class ErpSeeder extends Seeder
             throw new \RuntimeException('Register a company before running the ERP seeder.');
         }
 
-        $admin = User::updateOrCreate(
-            ['email' => 'admin@trustalliance.local'],
-            ['company_id' => $companyId, 'name' => 'Trust Alliance Admin', 'password' => Hash::make('ChangeMe123!'), 'role' => 'Super Admin', 'status' => 'active']
+        $adminEmail = config('erp.bootstrap_admin.email');
+        $adminPassword = config('erp.bootstrap_admin.password');
+        if (
+            !is_string($adminEmail)
+            || filter_var($adminEmail, FILTER_VALIDATE_EMAIL) === false
+            || !is_string($adminPassword)
+            || strlen($adminPassword) < 16
+        ) {
+            throw new \RuntimeException(
+                'Set ERP_ADMIN_EMAIL and a unique ERP_ADMIN_PASSWORD of at least 16 characters before seeding.'
+            );
+        }
+
+        $admin = User::firstOrCreate(
+            ['email' => $adminEmail],
+            [
+                'company_id' => $companyId,
+                'name' => 'Trust Alliance Admin',
+                'password' => Hash::make($adminPassword),
+                'role' => 'Super Admin',
+                'status' => 'active',
+            ]
         );
+        if ($admin->role !== 'Super Admin') {
+            throw new \RuntimeException('ERP_ADMIN_EMAIL already belongs to a non-admin user.');
+        }
 
         $accounts = [
             ['code' => '1000', 'name' => 'Cash on Hand', 'type' => 'asset'],

@@ -23,6 +23,12 @@ Route::post('/reset-password', [PasswordSetupController::class, 'update'])->name
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
 Route::middleware(['auth', 'company.context'])->group(function () {
+    Route::get('/member/login-ids', [ErpController::class, 'memberLoginIds'])->name('member.login-ids');
+    Route::get('/member/activity', [ErpController::class, 'memberActivity'])->name('member.activity');
+    Route::get('/member/status', [ErpController::class, 'memberStatus'])->name('member.status');
+    Route::get('/member/profile', [ErpController::class, 'memberProfile'])->name('member.profile');
+    Route::get('/member/reports', [ReportController::class, 'memberReports'])->name('member.reports');
+
     Route::middleware('module.access:dashboard')->get('/dashboard', [ErpController::class, 'dashboard'])->name('dashboard');
     Route::middleware('module.access:accounts')->group(function () {
         Route::post('/accounting/accounts', [AccountingController::class, 'storeAccount'])->name('accounting.accounts.store');

@@ -27,6 +27,79 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ErpController extends Controller
 {
+    public function memberLoginIds(Request $request): View
+    {
+        $member = $this->memberForPortal($request);
+
+        return view('members.login-ids', [
+            'member' => $member,
+            'user' => $request->user(),
+        ]);
+    }
+
+    public function memberActivity(Request $request): View
+    {
+        $member = $this->memberForPortal($request);
+        $purchases = $member->shareTransactions()
+            ->latest()
+            ->limit(50)
+            ->get();
+        $transfers = ShareTransfer::with([
+            'fromMember:id,full_name,member_code',
+            'toMember:id,full_name,member_code',
+        ])
+            ->where(function ($query) use ($member): void {
+                $query->where('from_member_id', $member->id)
+                    ->orWhere('to_member_id', $member->id);
+            })
+            ->latest()
+            ->limit(50)
+            ->get();
+
+        return view('members.portal-activity', compact('member', 'purchases', 'transfers'));
+    }
+
+    public function memberStatus(Request $request): View
+    {
+        $member = $this->memberForPortal($request);
+        $lastApprovedPurchase = $member->shareTransactions()
+            ->where('status', 'approved')
+            ->orderByRaw('COALESCE(approved_at, created_at) desc')
+            ->first();
+        $approvedShares = (float) $member->shareTransactions()
+            ->where('status', 'approved')
+            ->sum('quantity');
+        $inactivity = $member->status === 'active'
+            ? $this->memberInactivityData()->firstWhere('id', $member->id)
+            : null;
+        $inactiveMonths = $inactivity?->consecutive_inactive_months ?? 0;
+        $activityStatus = $member->status !== 'active'
+            ? 'Not active'
+            : ($inactiveMonths >= 6 ? 'Review due' : 'Current');
+
+        return view('members.portal-status', compact(
+            'member',
+            'lastApprovedPurchase',
+            'approvedShares',
+            'inactiveMonths',
+            'activityStatus'
+        ));
+    }
+
+    public function memberProfile(Request $request): View
+    {
+        return $this->showMember($request, $this->memberForPortal($request));
+    }
+
+    private function memberForPortal(Request $request): Member
+    {
+        abort_unless($request->user()->role === 'Member', 403);
+
+        return Member::query()
+            ->where('user_id', $request->user()->id)
+            ->firstOrFail();
+    }
+
     public function module(string $module): View
     {
         if ($module === 'accounting') {

@@ -7,20 +7,27 @@
     </div>
 </div>
 
-<form method="GET" action="{{ route('reports.member-ledger') }}" class="card mb-4">
+<form method="GET" action="{{ auth()->user()->role === 'Member' ? route('member.reports') : route('reports.member-ledger') }}" class="card mb-4">
     <div class="card-body">
         <div class="row g-3 align-items-end">
-            <div class="col-md-5">
-                <label class="form-label" for="ledger-member">Member</label>
-                <select class="form-select" id="ledger-member" name="member_id">
-                    <option value="">Select a member</option>
-                    @foreach($members as $option)
-                        <option value="{{ $option->id }}" @selected($member && (int) $member->id === (int) $option->id)>
-                            {{ $option->member_code }} · {{ $option->full_name }}
-                        </option>
-                    @endforeach
-                </select>
-            </div>
+            @if(auth()->user()->role === 'Member')
+                <div class="col-md-5">
+                    <label class="form-label" for="ledger-member">Member</label>
+                    <input class="form-control" id="ledger-member" value="{{ $member?->member_code }} · {{ $member?->full_name }}" readonly>
+                </div>
+            @else
+                <div class="col-md-5">
+                    <label class="form-label" for="ledger-member">Member</label>
+                    <select class="form-select" id="ledger-member" name="member_id">
+                        <option value="">Select a member</option>
+                        @foreach($members as $option)
+                            <option value="{{ $option->id }}" @selected($member && (int) $member->id === (int) $option->id)>
+                                {{ $option->member_code }} · {{ $option->full_name }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+            @endif
             <div class="col-md-3">
                 <label class="form-label" for="ledger-from">From</label>
                 <input class="form-control" id="ledger-from" name="from" type="date" value="{{ $from }}" required>

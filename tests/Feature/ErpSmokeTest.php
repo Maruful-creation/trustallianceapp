@@ -71,6 +71,112 @@ class ErpSmokeTest extends TestCase
             ->assertSee('Executive Dashboard');
     }
 
+    public function test_member_sees_only_member_portal_navigation_and_own_login_identifiers(): void
+    {
+        $user = User::factory()->create([
+            'role' => 'Member',
+            'email' => 'member.portal@example.test',
+        ]);
+        \App\Models\Member::create([
+            'member_code' => 'TA-MEMBER-PORTAL',
+            'user_id' => $user->id,
+            'full_name' => 'Member Portal User',
+            'mobile' => '01700000020',
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('member.login-ids'))
+            ->assertOk()
+            ->assertSee('Login IDs')
+            ->assertSee('Reports')
+            ->assertSee('Activity')
+            ->assertSee('Status')
+            ->assertSee('My Profile')
+            ->assertSee('member.portal@example.test')
+            ->assertSee('TA-MEMBER-PORTAL')
+            ->assertDontSee('Dashboard')
+            ->assertDontSee('Governance')
+            ->assertDontSee('Users &amp; Roles');
+    }
+
+    public function test_member_portal_pages_only_show_the_authenticated_members_records(): void
+    {
+        $user = User::factory()->create(['role' => 'Member']);
+        $member = \App\Models\Member::create([
+            'member_code' => 'TA-OWN-PORTAL',
+            'user_id' => $user->id,
+            'full_name' => 'Own Portal Member',
+            'mobile' => '01700000021',
+            'status' => 'active',
+        ]);
+        $otherMember = \App\Models\Member::create([
+            'member_code' => 'TA-OTHER-PORTAL',
+            'full_name' => 'Other Portal Member',
+            'mobile' => '01700000022',
+            'status' => 'active',
+        ]);
+        \App\Models\ShareTransaction::create([
+            'member_id' => $member->id,
+            'quantity' => 1.25,
+            'nav_per_share' => 10,
+            'gross_amount' => 12.5,
+            'payment_method' => 'Bank transfer',
+            'payment_reference' => 'OWN-PORTAL-TX',
+            'status' => 'approved',
+            'created_by' => $user->id,
+        ]);
+        \App\Models\ShareTransaction::create([
+            'member_id' => $otherMember->id,
+            'quantity' => 9,
+            'nav_per_share' => 10,
+            'gross_amount' => 90,
+            'payment_method' => 'Bank transfer',
+            'payment_reference' => 'OTHER-PORTAL-TX',
+            'status' => 'approved',
+            'created_by' => $user->id,
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('member.reports', ['member_id' => $otherMember->id]))
+            ->assertOk()
+            ->assertSee('Own Portal Member')
+            ->assertSee('OWN-PORTAL-TX')
+            ->assertDontSee('OTHER-PORTAL-TX')
+            ->assertDontSee('Other Portal Member');
+
+        $this->get(route('member.activity'))
+            ->assertOk()
+            ->assertSee('OWN-PORTAL-TX')
+            ->assertDontSee('OTHER-PORTAL-TX')
+            ->assertDontSee('Other Portal Member');
+
+        $this->get(route('member.status'))
+            ->assertOk()
+            ->assertSee('Own Portal Member')
+            ->assertSee('1.2500')
+            ->assertDontSee('Other Portal Member');
+
+        $this->get(route('member.profile'))
+            ->assertOk()
+            ->assertSee('Own Portal Member')
+            ->assertDontSee('Other Portal Member');
+    }
+
+    public function test_non_members_cannot_open_member_portal_pages(): void
+    {
+        $user = User::factory()->create(['role' => 'Operator']);
+
+        $this->actingAs($user)
+            ->get(route('member.login-ids'))
+            ->assertForbidden();
+
+        $this->get(route('member.activity'))->assertForbidden();
+        $this->get(route('member.status'))->assertForbidden();
+        $this->get(route('member.profile'))->assertForbidden();
+        $this->get(route('member.reports'))->assertForbidden();
+    }
+
     public function test_dashboard_displays_share_growth_member_status_and_accounting_progress_charts(): void
     {
         $user = User::factory()->create(['role' => 'Member']);

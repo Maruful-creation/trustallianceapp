@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Member;
 use App\Support\CompanyContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -11,6 +12,13 @@ use Illuminate\View\View;
 
 class ReportController extends Controller
 {
+    public function memberReports(Request $request): View
+    {
+        abort_unless($request->user()->role === 'Member', 403);
+
+        return $this->memberLedger($request);
+    }
+
     public function memberCollections(Request $request): View
     {
         $companyId = app(CompanyContext::class)->id();
@@ -86,6 +94,9 @@ class ReportController extends Controller
     public function memberLedger(Request $request): View
     {
         $companyId = app(CompanyContext::class)->id();
+        $currentMember = $request->user()->role === 'Member'
+            ? Member::query()->where('user_id', $request->user()->id)->firstOrFail()
+            : null;
         $filters = $request->validate([
             'member_id' => ['nullable', 'integer', Rule::exists('members', 'id')->where('company_id', $companyId)],
             'from' => ['nullable', 'date_format:Y-m-d'],
@@ -95,13 +106,17 @@ class ReportController extends Controller
         $to = $filters['to'] ?? now()->toDateString();
         $fromDateTime = Carbon::parse($from)->startOfDay()->toDateTimeString();
         $toDateTime = Carbon::parse($to)->addDay()->startOfDay()->toDateTimeString();
-        $members = DB::table('members')
-            ->where('company_id', $companyId)
+        $membersQuery = DB::table('members')
+            ->where('company_id', $companyId);
+        if ($currentMember !== null) {
+            $membersQuery->where('id', $currentMember->id);
+        }
+        $members = $membersQuery
             ->orderBy('member_code')
             ->get(['id', 'member_code', 'full_name', 'status']);
-        $member = isset($filters['member_id'])
-            ? $members->firstWhere('id', (int) $filters['member_id'])
-            : null;
+        $member = $currentMember !== null
+            ? $members->first()
+            : (isset($filters['member_id']) ? $members->firstWhere('id', (int) $filters['member_id']) : null);
         $entries = collect();
         $openingBalance = 0.0;
         $closingBalance = 0.0;

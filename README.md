@@ -80,6 +80,7 @@ Remove the password from Dockploy after seeding and redeploy.
 - Super Admin global authorization access across Laravel policies and abilities
 - Super Admin-managed role-to-panel permission matrix, enforced on routes and sidebar
 - Super Admin member login provisioning for approved members, with one-time password setup links
+- Member portal with personal login IDs, reports, activity, status, and profile; member records are scoped to the signed-in account
 - Balanced share-purchase journal posting
 - Executive dashboard
 - Audit log records

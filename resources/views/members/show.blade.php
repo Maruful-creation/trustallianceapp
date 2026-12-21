@@ -1,9 +1,15 @@
 @extends('layouts.app')
 @section('content')
 <div class="member-cv-toolbar d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-    <a class="btn btn-outline-secondary" href="{{ route('members') }}">
-        <span class="material-symbols-rounded" aria-hidden="true">arrow_back</span>Members
-    </a>
+    @if(auth()->user()->role === 'Member')
+        <a class="btn btn-outline-secondary" href="{{ route('member.status') }}">
+            <span class="material-symbols-rounded" aria-hidden="true">arrow_back</span>Status
+        </a>
+    @else
+        <a class="btn btn-outline-secondary" href="{{ route('members') }}">
+            <span class="material-symbols-rounded" aria-hidden="true">arrow_back</span>Members
+        </a>
+    @endif
     <div class="approval-actions">
         <button type="button" class="btn btn-outline-primary" data-print-profile>
             <span class="material-symbols-rounded" aria-hidden="true">print</span>Print CV

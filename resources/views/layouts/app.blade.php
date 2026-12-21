@@ -224,6 +224,23 @@
                 ><span class="material-symbols-rounded" aria-hidden="true">chevron_left</span></button>
             </div>
             <nav>
+                @if(auth()->user()->role === 'Member')
+                    <a class="nav-link {{ request()->routeIs('member.login-ids') ? 'active' : '' }}" href="{{ route('member.login-ids') }}">
+                        <span class="material-symbols-rounded">badge</span><span>Login IDs</span>
+                    </a>
+                    <a class="nav-link {{ request()->routeIs('member.reports') ? 'active' : '' }}" href="{{ route('member.reports') }}">
+                        <span class="material-symbols-rounded">assessment</span><span>Reports</span>
+                    </a>
+                    <a class="nav-link {{ request()->routeIs('member.activity') ? 'active' : '' }}" href="{{ route('member.activity') }}">
+                        <span class="material-symbols-rounded">history</span><span>Activity</span>
+                    </a>
+                    <a class="nav-link {{ request()->routeIs('member.status') ? 'active' : '' }}" href="{{ route('member.status') }}">
+                        <span class="material-symbols-rounded">event_available</span><span>Status</span>
+                    </a>
+                    <a class="nav-link {{ request()->routeIs('member.profile') ? 'active' : '' }}" href="{{ route('member.profile') }}">
+                        <span class="material-symbols-rounded">person</span><span>My Profile</span>
+                    </a>
+                @else
                 @if(isset($moduleAccess['dashboard']))
                     <a class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}" href="{{ route('dashboard') }}">
                         <span class="material-symbols-rounded">dashboard</span><span>Dashboard</span>
@@ -323,6 +340,7 @@
                         <a class="nav-link {{ request()->routeIs('admin.settings') ? 'active' : '' }}" href="{{ route('admin.settings') }}"><span class="material-symbols-rounded">settings</span><span>Company Settings</span></a>
                         <a class="nav-link {{ request()->routeIs('admin.audit') ? 'active' : '' }}" href="{{ route('admin.audit') }}"><span class="material-symbols-rounded">history</span><span>Audit Trail</span></a>
                     </div>
+                @endif
                 @endif
             </nav>
             <form method="POST" action="{{ route('logout') }}" class="px-2 mt-4">

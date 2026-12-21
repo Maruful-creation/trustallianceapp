@@ -70,8 +70,8 @@
                 <h2><span class="material-symbols-rounded" aria-hidden="true">badge</span>Membership Details</h2>
                 <div class="member-cv-membership-grid">
                     <div class="member-cv-stat">
-                        <small>Share quantity</small>
-                        <strong>{{ $member->committed_share_quantity !== null ? number_format((float) $member->committed_share_quantity, 4) : '—' }}</strong>
+                        <small>Current share quantity</small>
+                        <strong>{{ number_format($currentShareQuantity, 4) }}</strong>
                     </div>
                     <div class="member-cv-stat">
                         <small>Profession</small>
@@ -93,12 +93,19 @@
                 @forelse($member->nominees as $nominee)
                     <div class="member-cv-nominee">
                         <div class="member-cv-nominee-top">
-                            <div>
-                                <strong>{{ $nominee->name }}</strong>
-                                <small>{{ $nominee->relationship }} · {{ $nominee->mobile }}</small>
-                                @if(auth()->user()->role === 'Super Admin')
-                                    <small>NID: {{ $nominee->nid_number }}</small>
+                            <div class="member-cv-nominee-details">
+                                @if($nominee->photo_path)
+                                    <img class="member-cv-nominee-photo" src="{{ route('members.nominees.photo', [$member, $nominee]) }}" alt="{{ $nominee->name }} photo">
+                                @else
+                                    <span class="member-cv-nominee-photo member-cv-nominee-photo-empty material-symbols-rounded" aria-hidden="true">person</span>
                                 @endif
+                                <div class="member-cv-nominee-info">
+                                    <strong>{{ $nominee->name }}</strong>
+                                    <small>{{ $nominee->relationship }} · {{ $nominee->mobile }}</small>
+                                    @if(auth()->user()->role === 'Super Admin')
+                                        <small>NID: {{ $nominee->nid_number }}</small>
+                                    @endif
+                                </div>
                             </div>
                             <strong class="member-cv-percentage">{{ number_format((float) $nominee->percentage, 2) }}%</strong>
                         </div>

@@ -136,7 +136,10 @@
         .member-cv-nominee { padding:.85rem 0; border-bottom:1px solid #e8ede9; break-inside:avoid; }
         .member-cv-nominee:last-child { padding-bottom:0; border-bottom:0; }
         .member-cv-nominee-top { display:flex; justify-content:space-between; gap:1rem; }
-        .member-cv-nominee-top > div { display:grid; gap:.15rem; }
+        .member-cv-nominee-details { display:flex; align-items:center; gap:.75rem; min-width:0; }
+        .member-cv-nominee-info { display:grid; gap:.15rem; min-width:0; }
+        .member-cv-nominee-photo { flex:0 0 56px; width:56px; height:56px; border-radius:50%; object-fit:cover; background:#e8eee9; }
+        .member-cv-nominee-photo-empty { display:flex; align-items:center; justify-content:center; color:var(--green); font-size:1.75rem; }
         .member-cv-nominee-top small { color:#66766d; }
         .member-cv-percentage { color:var(--deep-green); white-space:nowrap; }
         .member-cv-progress { height:7px; margin-top:.6rem; overflow:hidden; border-radius:99px; background:#e8eee9; }

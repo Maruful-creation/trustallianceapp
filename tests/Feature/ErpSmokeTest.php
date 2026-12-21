@@ -2457,6 +2457,7 @@ class ErpSmokeTest extends TestCase
             'full_name' => 'Financial History Member',
             'mobile' => '01700000045',
             'status' => 'active',
+            'committed_share_quantity' => '99',
         ]);
         $counterparty = \App\Models\Member::create([
             'member_code' => 'TA-FINANCIAL-COUNTERPARTY',
@@ -2525,6 +2526,8 @@ class ErpSmokeTest extends TestCase
             ->get(route('members.show', $member))
             ->assertOk()
             ->assertSee('Financial workflow')
+            ->assertSee('Current share quantity')
+            ->assertDontSee('99.0000')
             ->assertSee('Current shares')
             ->assertSee('6.2500')
             ->assertSee('BDT 5,000.00')
@@ -2628,9 +2631,12 @@ class ErpSmokeTest extends TestCase
             ->get(route('members.show', $application))
             ->assertOk()
             ->assertSee('Nominee One')
+            ->assertSee(route('members.nominees.photo', [$application, $application->nominees[0]]), false)
             ->assertSee('NID: NID-ONE')
             ->assertSee('Member History')
             ->assertSee('Member application created.');
+        $this->get(route('members.nominees.photo', [$application, $application->nominees[0]]))
+            ->assertOk();
         $this->actingAs($admin)
             ->get('/members')
             ->assertOk()
@@ -2741,6 +2747,7 @@ class ErpSmokeTest extends TestCase
         $linkedUser = User::factory()->create([
             'email' => 'original.member@example.test',
             'email_verified_at' => now(),
+            'role' => 'Member',
         ]);
         $member = \App\Models\Member::create([
             'member_code' => 'TA-EDIT-1',
@@ -2773,8 +2780,11 @@ class ErpSmokeTest extends TestCase
             ->get(route('members.show', $member))
             ->assertOk()
             ->assertSee('Original Member')
+            ->assertSee(route('members.nominees.photo', [$member, $nominee]), false)
             ->assertDontSee('NID-EDIT-1')
             ->assertDontSee('Member History');
+        $this->get(route('members.nominees.photo', [$member, $nominee]))
+            ->assertForbidden();
         $this->actingAs($operator)
             ->get(route('members.edit', $member))
             ->assertForbidden();
@@ -2792,6 +2802,11 @@ class ErpSmokeTest extends TestCase
             ->assertSee('Original Nominee');
         $this->actingAs($admin)
             ->get(route('admin.members.profile-photo', $member))
+            ->assertOk();
+        $this->get(route('members.nominees.photo', [$member, $nominee]))
+            ->assertOk();
+        $this->actingAs($linkedUser)
+            ->get(route('members.nominees.photo', [$member, $nominee]))
             ->assertOk();
 
         $this->actingAs($admin)

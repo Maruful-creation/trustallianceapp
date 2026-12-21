@@ -739,6 +739,7 @@ class ErpController extends Controller
     public function showMember(Request $request, Member $member): View
     {
         $member->load('nominees');
+        $currentShareQuantity = $this->shareHoldings(collect([$member]))[$member->id]['owned'];
         $history = collect();
         $financialHistory = collect();
         $financialSummary = null;
@@ -903,6 +904,7 @@ class ErpController extends Controller
 
         return view('members.show', [
             'member' => $member,
+            'currentShareQuantity' => $currentShareQuantity,
             'history' => $history,
             'financialHistory' => $financialHistory,
             'financialSummary' => $financialSummary,
@@ -1349,6 +1351,21 @@ class ErpController extends Controller
         abort_unless(is_string($path) && $disk->exists($path), 404);
 
         return $disk->response($path, null, ['Cache-Control' => 'private, no-store'], 'inline');
+    }
+
+    public function showNomineePhoto(Request $request, Member $member, Nominee $nominee): StreamedResponse
+    {
+        $this->authorizeMemberDocumentAccess($request, $member, 'profile');
+        abort_unless($nominee->member_id === $member->id, 404);
+
+        $path = $nominee->photo_path;
+        $disk = Storage::disk(config('filesystems.member_documents_disk'));
+        abort_unless(is_string($path) && $disk->exists($path), 404);
+
+        return $disk->response($path, null, [
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ], 'inline');
     }
 
     private function authorizeMemberDocumentAccess(Request $request, Member $member, string $document): void

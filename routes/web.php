@@ -28,6 +28,8 @@ Route::middleware(['auth', 'company.context'])->group(function () {
     Route::get('/member/status', [ErpController::class, 'memberStatus'])->name('member.status');
     Route::get('/member/profile', [ErpController::class, 'memberProfile'])->name('member.profile');
     Route::get('/member/reports', [ReportController::class, 'memberReports'])->name('member.reports');
+    Route::get('/members/{member}/nominees/{nominee}/photo', [ErpController::class, 'showNomineePhoto'])
+        ->name('members.nominees.photo');
 
     Route::middleware('module.access:dashboard')->get('/dashboard', [ErpController::class, 'dashboard'])->name('dashboard');
     Route::middleware('module.access:accounts')->group(function () {

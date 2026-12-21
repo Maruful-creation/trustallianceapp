@@ -53,6 +53,15 @@ documents use persistent Docker volumes. Back up these volumes regularly.
 For production member documents, configure private S3-compatible storage
 instead of relying solely on local volume storage.
 
+If deploying with Nixpacks instead of the Compose file, configure the app with
+a persistent MySQL database (`DB_CONNECTION=mysql`, `DB_HOST`, `DB_PORT`,
+`DB_DATABASE`, `DB_USERNAME`, and `DB_PASSWORD`). Nixpacks does not provision
+a database or persistent database storage. The production app defaults to
+MySQL and runs migrations before starting; without a working database
+connection, startup will fail instead of silently using an ephemeral SQLite
+file. Set `APP_URL` to the public `https://` URL so generated links use the
+correct host and scheme.
+
 The database is migrated but not seeded automatically. To initialize ERP
 accounts, set `ERP_ADMIN_EMAIL` and a unique `ERP_ADMIN_PASSWORD` in Dockploy,
 redeploy, then run `php artisan db:seed` once from the app container console.

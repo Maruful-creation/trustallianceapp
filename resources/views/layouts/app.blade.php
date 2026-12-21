@@ -9,12 +9,12 @@
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0,0" rel="stylesheet">
     <style>
         :root {
-            --deep-green:#063d32;
-            --green:#0b5d4b;
-            --green-light:#167562;
-            --gold:#d8b84a;
-            --gold-soft:#f2d985;
-            --cream:#f4f6f2;
+            --deep-green:#173b73;
+            --green:#2563eb;
+            --green-light:#3b82f6;
+            --gold:#60a5fa;
+            --gold-soft:#2563eb;
+            --cream:#f4f7fc;
         }
         body { background:var(--cream); }
         .sidebar {
@@ -23,33 +23,38 @@
             position:sticky;
             top:0;
             overflow-y:auto;
-            background:linear-gradient(180deg, var(--deep-green) 0%, #082f27 100%);
-            box-shadow:4px 0 18px rgba(6,61,50,.12);
+            background:#f8fafc;
+            border-right:1px solid #dbe4f0;
+            box-shadow:4px 0 18px rgba(23,59,115,.06);
         }
         .app-shell-row { flex-wrap:nowrap; }
         .app-shell-row > .sidebar { flex:0 0 clamp(230px, 19vw, 285px); width:auto; max-width:none; }
         .app-shell-row > .content { flex:1 1 0; width:auto; max-width:none; min-width:0; }
-        .brand { color:var(--gold-soft); font-weight:800; letter-spacing:.04em; }
-        .brand-logo { width:58px; height:58px; object-fit:cover; border:2px solid var(--gold); border-radius:50%; }
-        .menu-label { color:#9fc7bc; font-size:.72rem; font-weight:700; letter-spacing:.08em; margin:.75rem .75rem .35rem; text-transform:uppercase; }
+        .brand { color:var(--deep-green); font-weight:800; letter-spacing:.04em; }
+        .brand-logo { width:58px; height:58px; object-fit:cover; border:2px solid var(--green); border-radius:50%; }
+        .menu-label { color:#64748b; font-size:.72rem; font-weight:700; letter-spacing:.08em; margin:.75rem .75rem .35rem; text-transform:uppercase; }
         .sidebar .nav-link {
-            color:#edf7f3;
+            color:#334155;
             display:flex;
             align-items:center;
             gap:.7rem;
             padding:.68rem .75rem;
             border-radius:.55rem;
             text-decoration:none;
+            text-align:left;
             font-size:.92rem;
+            line-height:1.35;
         }
-        .sidebar .nav-link:hover, .sidebar .nav-link.active { background:rgba(216,184,74,.16); color:#fff0a8; }
-        .sidebar .nav-link.active { border-left:3px solid var(--gold); }
+        .sidebar .nav-link:hover, .sidebar .nav-link.active { background:#eaf2ff; color:#1d4ed8; }
+        .sidebar .nav-link.active { border-left:3px solid var(--green); }
         .sidebar .submenu { padding-left:1.15rem; }
         .sidebar .submenu .nav-link { padding:.48rem .65rem; font-size:.84rem; }
-        .sidebar .material-symbols-rounded { font-size:21px; color:var(--gold-soft); }
-        .sidebar-brand { position:sticky; top:0; z-index:5; border-bottom:1px solid rgba(216,184,74,.38); background:linear-gradient(180deg, var(--deep-green) 0%, #082f27 100%); }
-        .metric-card { border:0; border-left:4px solid var(--gold); box-shadow:0 3px 14px rgba(6,61,50,.08); }
-        .chart-card { height:100%; border:0; box-shadow:0 3px 14px rgba(6,61,50,.08); }
+        .sidebar .material-symbols-rounded { font-size:21px; color:var(--green); }
+        .sidebar-brand { position:sticky; top:0; z-index:5; border-bottom:1px solid #dbe4f0; background:#f8fafc; }
+        .sidebar-toggle { color:#475569; }
+        .sidebar-toggle:hover, .sidebar-toggle:focus { color:#1d4ed8; background:#eaf2ff; }
+        .metric-card { border:0; border-left:4px solid var(--gold); box-shadow:0 3px 14px rgba(37,99,235,.08); }
+        .chart-card { height:100%; border:0; box-shadow:0 3px 14px rgba(37,99,235,.08); }
         .chart-card .card-body { padding:1.25rem; }
         .chart-heading { color:var(--deep-green); font-size:1rem; font-weight:700; }
         .chart-subheading { color:#718078; font-size:.8rem; }
@@ -70,18 +75,17 @@
             .dashboard-chart-row > section:nth-child(2) { flex-basis:50%; width:50%; }
         }
         .content { min-height:100vh; display:flex; flex-direction:column; }
-        .topbar { position:sticky; top:0; z-index:1020; border-bottom:1px solid #dde5df; background:rgba(255,255,255,.96); border-radius:.65rem; box-shadow:0 3px 14px rgba(6,61,50,.05); backdrop-filter:blur(10px); }
+        .topbar { position:sticky; top:0; z-index:1020; border-bottom:1px solid #dde5ef; background:rgba(255,255,255,.96); border-radius:.65rem; box-shadow:0 3px 14px rgba(23,59,115,.05); backdrop-filter:blur(10px); }
         .company-header-logo { width:36px; height:36px; object-fit:cover; border:1px solid #e4ebe6; border-radius:50%; }
-        .profile-icon { display:flex; align-items:center; justify-content:center; width:2.5rem; height:2.5rem; border-radius:50%; color:var(--green); background:#edf4f0; font-size:1.75rem; }
+        .profile-icon { display:flex; align-items:center; justify-content:center; width:2.5rem; height:2.5rem; border-radius:50%; color:var(--green); background:#eff6ff; font-size:1.75rem; }
         .page-content { flex:1; }
-        .app-footer { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.5rem 1rem; margin-top:2rem; padding:1rem .25rem .25rem; border-top:1px solid #dde5df; color:#66766d; font-size:.8rem; }
+        .app-footer { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.5rem 1rem; margin-top:2rem; padding:1rem .25rem .25rem; border-top:1px solid #dde5ef; color:#667085; font-size:.8rem; }
         .app-footer strong { color:var(--deep-green); }
-        .btn-primary { background:var(--green); border-color:var(--green); }
-        .btn-primary:hover, .btn-primary:focus { background:var(--deep-green); border-color:var(--deep-green); }
+        .btn-primary { --bs-btn-bg:var(--green); --bs-btn-border-color:var(--green); --bs-btn-hover-bg:#1d4ed8; --bs-btn-hover-border-color:#1d4ed8; --bs-btn-active-bg:#1e40af; --bs-btn-active-border-color:#1e40af; }
         .btn-outline-light:hover { color:var(--deep-green); }
-        .text-gold { color:var(--gold) !important; }
-        .card { border-color:#e1e7e2; }
-        .table thead th { color:var(--deep-green); background:#edf4f0; }
+        .text-gold { color:var(--green) !important; }
+        .card { border-color:#e1e8f0; }
+        .table thead th { color:var(--deep-green); background:#eff6ff; }
         .content .btn { display:inline-flex; align-items:center; justify-content:center; gap:.4rem; }
         .content .btn .material-symbols-rounded { font-size:1.15rem; line-height:1; }
         .content .btn-icon { width:2.1rem; height:2.1rem; padding:.25rem; }
@@ -101,9 +105,9 @@
         .nominee-list { display:grid; gap:1rem; }
         .nominee-fields { display:flex; flex-wrap:wrap; gap:1rem; }
         .nominee-fields > div { flex:1 1 320px; min-width:0; }
-        .member-cv { max-width:1100px; margin:0 auto; background:#fff; border:1px solid #e1e7e2; border-radius:1rem; overflow:hidden; box-shadow:0 8px 26px rgba(6,61,50,.08); color:#26352f; }
-        .member-cv-header { display:flex; align-items:center; gap:1.5rem; padding:2rem; background:linear-gradient(120deg,#063d32,#0b5d4b); color:#fff; border-bottom:4px solid var(--gold); }
-        .member-cv-avatar { flex:0 0 124px; width:124px; height:124px; display:flex; align-items:center; justify-content:center; overflow:hidden; border:4px solid rgba(255,255,255,.8); border-radius:50%; background:#d8b84a; color:#063d32; font-size:2.6rem; font-weight:700; }
+        .member-cv { max-width:1100px; margin:0 auto; background:#fff; border:1px solid #e1e8f0; border-radius:1rem; overflow:hidden; box-shadow:0 8px 26px rgba(37,99,235,.08); color:#26352f; }
+        .member-cv-header { display:flex; align-items:center; gap:1.5rem; padding:2rem; background:linear-gradient(120deg,var(--deep-green),var(--green)); color:#fff; border-bottom:4px solid var(--gold); }
+        .member-cv-avatar { flex:0 0 124px; width:124px; height:124px; display:flex; align-items:center; justify-content:center; overflow:hidden; border:4px solid rgba(255,255,255,.8); border-radius:50%; background:var(--gold); color:var(--deep-green); font-size:2.6rem; font-weight:700; }
         .member-cv-avatar img { width:100%; height:100%; object-fit:cover; }
         .member-cv-heading h1 { margin:.25rem 0; color:#fff; font-size:2rem; font-weight:700; }
         .member-cv-eyebrow { color:#f1d982; font-size:.75rem; font-weight:700; letter-spacing:.12em; }
@@ -173,22 +177,38 @@
         @media (min-width:992px) {
             .member-application-modal { left:16.666667%; width:83.333333%; }
         }
+        @media (min-width:768px) {
+            .app-shell-row.sidebar-collapsed > .sidebar { flex:0 0 78px; width:78px; padding-right:.75rem !important; padding-left:.75rem !important; }
+            .app-shell-row.sidebar-collapsed > .content { flex:1 1 0; }
+            .sidebar-collapsed .sidebar-brand { justify-content:center; padding-right:0 !important; padding-left:0 !important; }
+            .sidebar-collapsed .sidebar-brand-copy,
+            .sidebar-collapsed .menu-label { display:none; }
+            .sidebar-collapsed .brand-logo { width:44px; height:44px; }
+            .sidebar-collapsed .sidebar .nav-link { justify-content:center; gap:0; padding-right:.25rem; padding-left:.25rem; }
+            .sidebar-collapsed .sidebar .nav-link > span:not(.material-symbols-rounded),
+            .sidebar-collapsed .sidebar .nav-link > .material-symbols-rounded.ms-auto,
+            .sidebar-collapsed .sidebar .sidebar-label { display:none; }
+            .sidebar-collapsed .sidebar .submenu { padding-left:0; }
+            .sidebar-collapsed .sidebar form { padding-right:0 !important; padding-left:0 !important; }
+            .sidebar-collapsed .sidebar form .btn { padding-right:.25rem; padding-left:.25rem; }
+        }
         @media (max-width:767px) {
             .app-shell-row { flex-wrap:wrap; }
             .app-shell-row > .sidebar { flex:0 0 100%; width:100%; max-width:100%; min-height:auto; max-height:none; position:relative; }
             .app-shell-row > .content { flex:0 0 100%; width:100%; max-width:100%; }
+            .sidebar-toggle { display:none !important; }
         }
     </style>
 </head>
 <body>
 <div class="container-fluid">
-    <div class="row app-shell-row">
-        <aside class="col-lg-2 col-md-3 sidebar p-3">
+    <div class="row app-shell-row" data-sidebar-shell>
+        <aside id="appSidebar" class="col-lg-2 col-md-3 sidebar p-3">
             <div class="sidebar-brand d-flex align-items-center gap-2 px-2 py-3 mb-3">
                 <img src="{{ asset('asset/icon.jpg') }}" class="brand-logo" alt="TRUST ALLIANCE logo">
-                <div>
+                <div class="sidebar-brand-copy">
                     <div class="brand">{{ $activeCompany?->name ?? 'TRUST ALLIANCE' }}</div>
-                    <small style="color:#b9d2c9">ERP System</small>
+                    <small class="text-secondary">ERP System</small>
                 </div>
             </div>
             <nav>
@@ -301,18 +321,27 @@
             </nav>
             <form method="POST" action="{{ route('logout') }}" class="px-2 mt-4">
                 @csrf
-                <button class="btn btn-outline-light btn-sm w-100 d-flex align-items-center justify-content-center gap-2"><span class="material-symbols-rounded">logout</span>Sign Out</button>
+                <button class="btn btn-outline-primary btn-sm w-100 d-flex align-items-center justify-content-center gap-2"><span class="material-symbols-rounded">logout</span><span class="sidebar-label">Sign Out</span></button>
             </form>
         </aside>
         <main class="col-lg-10 col-md-9 content p-4">
             <header class="topbar px-3 py-2 mb-4 d-flex align-items-center justify-content-between" aria-label="Application header">
                 <div class="d-flex align-items-center gap-2">
+                    <button
+                        type="button"
+                        class="btn btn-light btn-sm btn-icon sidebar-toggle"
+                        data-sidebar-toggle
+                        aria-controls="appSidebar"
+                        aria-expanded="true"
+                        aria-label="Collapse sidebar"
+                        title="Collapse sidebar"
+                    ><span class="material-symbols-rounded" aria-hidden="true">chevron_left</span></button>
                     <img
                         class="company-header-logo"
                         src="{{ $activeCompany?->logo_path ? route('company.logo', ['path' => $activeCompany->logo_path]) : asset('asset/icon.jpg') }}"
                         alt="{{ $activeCompany?->name ?? 'Company' }} logo"
                     >
-                    <div><strong style="color:#063d32">{{ $activeCompany?->name ?? 'TRUST ALLIANCE' }}</strong><div class="small text-muted">Secure financial operations</div></div>
+                    <div><strong style="color:var(--deep-green)">{{ $activeCompany?->name ?? 'TRUST ALLIANCE' }}</strong><div class="small text-muted">Secure financial operations</div></div>
                 </div>
                 <div class="d-flex align-items-center gap-2">
                     @if(auth()->user()->role === 'Super Admin' && $availableCompanies->count() > 1)
@@ -328,7 +357,7 @@
                     @endif
                     <span class="material-symbols-rounded profile-icon" aria-hidden="true">account_circle</span>
                     <div class="text-end d-none d-sm-block">
-                        <div class="fw-semibold" style="color:#063d32">{{ auth()->user()->name }}</div>
+                        <div class="fw-semibold" style="color:var(--deep-green)">{{ auth()->user()->name }}</div>
                     </div>
                 </div>
             </header>

@@ -1,3 +1,7 @@
+[variables]
+APP_ENV = 'production'
+DB_CONNECTION = 'mysql'
+
 [phases.install]
 cmds = ['composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader', 'npm ci --include=dev']
 
@@ -5,4 +9,4 @@ cmds = ['composer install --no-dev --no-interaction --prefer-dist --optimize-aut
 cmds = ['npm run build']
 
 [start]
-cmd = 'mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views bootstrap/cache && php artisan serve --host=0.0.0.0 --port=$PORT'
+cmd = 'mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views bootstrap/cache && php artisan migrate --force && exec php artisan serve --host=0.0.0.0 --port=$PORT'

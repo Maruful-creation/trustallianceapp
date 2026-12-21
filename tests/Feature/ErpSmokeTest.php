@@ -2539,6 +2539,46 @@ class ErpSmokeTest extends TestCase
         $this->assertDatabaseCount('member_nominees', 0);
     }
 
+    public function test_member_and_nominee_image_and_pdf_uploads_cannot_exceed_two_megabytes(): void
+    {
+        Storage::fake('local');
+        $user = User::factory()->create(['role' => 'Operator']);
+        $validPayload = static fn (): array => [
+            'full_name' => 'Upload Size Validation Test',
+            'mobile' => '01700000042',
+            'committed_share_quantity' => '10',
+            'nid_document' => UploadedFile::fake()->create('national-id.pdf', 100, 'application/pdf'),
+            'profile_image' => UploadedFile::fake()->create('profile.png', 100, 'image/png'),
+            'signature_image' => UploadedFile::fake()->create('signature.png', 100, 'image/png'),
+            'nominees' => [[
+                'name' => 'Nominee One',
+                'relationship' => 'Spouse',
+                'mobile' => '01700000043',
+                'nid_number' => 'NID-UPLOAD-SIZE',
+                'percentage' => '100',
+                'photo' => UploadedFile::fake()->create('nominee.png', 100, 'image/png'),
+                'nid_document' => UploadedFile::fake()->create('nominee-nid.pdf', 100, 'application/pdf'),
+            ]],
+        ];
+
+        foreach ([
+            ['nid_document', 'national-id.pdf', 'application/pdf'],
+            ['profile_image', 'profile.png', 'image/png'],
+            ['signature_image', 'signature.png', 'image/png'],
+            ['nominees.0.photo', 'nominee.png', 'image/png'],
+            ['nominees.0.nid_document', 'nominee-nid.pdf', 'application/pdf'],
+        ] as [$field, $filename, $mimeType]) {
+            $payload = $validPayload();
+            data_set($payload, $field, UploadedFile::fake()->create($filename, 2049, $mimeType));
+
+            $this->actingAs($user)
+                ->post('/applications/register', $payload)
+                ->assertSessionHasErrors($field);
+        }
+
+        $this->assertDatabaseCount('members', 0);
+    }
+
     public function test_super_admin_can_edit_member_profile_and_replace_kyc_files(): void
     {
         Storage::fake('local');

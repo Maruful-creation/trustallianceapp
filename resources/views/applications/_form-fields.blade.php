@@ -34,7 +34,7 @@
     <div class="col-md-4">
         <label class="form-label" for="nid_document">NID</label>
         <input id="nid_document" type="file" name="nid_document" class="form-control" accept=".jpg,.jpeg,.png,.pdf" @if(!isset($member)) required @endif>
-        <small class="form-text text-muted">JPG, PNG, or PDF; up to 5 MB.</small>
+        <small class="form-text text-muted">JPG, PNG, or PDF; up to 2 MB.</small>
         @if(isset($member) && $member->nid_document_path)<small class="form-text text-muted">Current NID is saved; upload a new file to replace it.</small>@endif
     </div>
     <div class="col-md-4">
@@ -130,7 +130,7 @@
                     <div>
                         <label class="form-label" for="nominee_{{ $index }}_nid_document">NID copy</label>
                         <input id="nominee_{{ $index }}_nid_document" type="file" name="nominees[{{ $index }}][nid_document]" class="form-control" accept=".jpg,.jpeg,.png,.pdf" @if(!isset($member) || empty($nominee['id'])) required @endif>
-                        <small class="form-text text-muted">JPG, PNG, or PDF; up to 5 MB.</small>
+                        <small class="form-text text-muted">JPG, PNG, or PDF; up to 2 MB.</small>
                         @if(isset($member) && !empty($nominee['id']))<small class="form-text text-muted">Current NID is saved; upload a new file to replace it.</small>@endif
                         @error("nominees.$index.nid_document")<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
                     </div>
@@ -177,7 +177,7 @@
                 <div>
                     <label class="form-label" for="nominee___INDEX___nid_document">NID copy</label>
                     <input id="nominee___INDEX___nid_document" type="file" name="nominees[__INDEX__][nid_document]" class="form-control" accept=".jpg,.jpeg,.png,.pdf" required>
-                    <small class="form-text text-muted">JPG, PNG, or PDF; up to 5 MB.</small>
+                    <small class="form-text text-muted">JPG, PNG, or PDF; up to 2 MB.</small>
                 </div>
             </div>
         </div>

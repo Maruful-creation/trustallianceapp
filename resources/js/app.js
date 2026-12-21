@@ -1,6 +1,45 @@
 import './bootstrap';
 import QRCode from 'qrcode';
 
+const sidebarShell = document.querySelector('[data-sidebar-shell]');
+const sidebarToggle = document.querySelector('[data-sidebar-toggle]');
+if (sidebarShell && sidebarToggle) {
+    const sidebarIcon = sidebarToggle.querySelector('.material-symbols-rounded');
+    const sidebarLinks = sidebarShell.querySelectorAll('.sidebar nav .nav-link');
+
+    const setSidebarCollapsed = (collapsed) => {
+        sidebarShell.classList.toggle('sidebar-collapsed', collapsed);
+        sidebarToggle.setAttribute('aria-expanded', String(!collapsed));
+        sidebarToggle.setAttribute('aria-label', collapsed ? 'Expand sidebar' : 'Collapse sidebar');
+        sidebarToggle.title = collapsed ? 'Expand sidebar' : 'Collapse sidebar';
+
+        if (sidebarIcon) sidebarIcon.textContent = collapsed ? 'chevron_right' : 'chevron_left';
+        sidebarLinks.forEach((link) => {
+            const label = link.dataset.sidebarLabel;
+            if (collapsed) {
+                link.setAttribute('aria-label', label);
+                link.title = label;
+            } else {
+                link.removeAttribute('aria-label');
+                link.removeAttribute('title');
+            }
+        });
+    };
+
+    sidebarLinks.forEach((link) => {
+        link.dataset.sidebarLabel = Array.from(link.querySelectorAll('span:not(.material-symbols-rounded)'))
+            .map((label) => label.textContent.trim())
+            .join(' ');
+    });
+
+    setSidebarCollapsed(window.localStorage.getItem('sidebar-collapsed') === 'true');
+    sidebarToggle.addEventListener('click', () => {
+        const collapsed = !sidebarShell.classList.contains('sidebar-collapsed');
+        setSidebarCollapsed(collapsed);
+        window.localStorage.setItem('sidebar-collapsed', String(collapsed));
+    });
+}
+
 const receiptCanvas = document.querySelector('[data-receipt-qr]');
 if (receiptCanvas) {
     const printButton = document.querySelector('[data-print-receipt]');

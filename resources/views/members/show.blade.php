@@ -12,7 +12,7 @@
     @endif
     <div class="approval-actions">
         <button type="button" class="btn btn-outline-primary" data-print-profile>
-            <span class="material-symbols-rounded" aria-hidden="true">print</span>Print CV
+            <span class="material-symbols-rounded" aria-hidden="true">print</span>Print
         </button>
         @if(auth()->user()->role === 'Super Admin')
             <a class="btn btn-primary" href="{{ route('members.edit', $member) }}" aria-label="Edit member profile" title="Edit member profile">

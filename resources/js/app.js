@@ -2,18 +2,19 @@ import './bootstrap';
 import QRCode from 'qrcode';
 
 const sidebarShell = document.querySelector('[data-sidebar-shell]');
-const sidebarToggle = document.querySelector('[data-sidebar-toggle]');
-if (sidebarShell && sidebarToggle) {
-    const sidebarIcon = sidebarToggle.querySelector('.material-symbols-rounded');
+const sidebarToggles = Array.from(document.querySelectorAll('[data-sidebar-toggle]'));
+if (sidebarShell && sidebarToggles.length) {
     const sidebarLinks = sidebarShell.querySelectorAll('.sidebar nav .nav-link');
 
     const setSidebarCollapsed = (collapsed) => {
         sidebarShell.classList.toggle('sidebar-collapsed', collapsed);
-        sidebarToggle.setAttribute('aria-expanded', String(!collapsed));
-        sidebarToggle.setAttribute('aria-label', collapsed ? 'Expand sidebar' : 'Collapse sidebar');
-        sidebarToggle.title = collapsed ? 'Expand sidebar' : 'Collapse sidebar';
-
-        if (sidebarIcon) sidebarIcon.textContent = collapsed ? 'chevron_right' : 'chevron_left';
+        sidebarToggles.forEach((sidebarToggle) => {
+            sidebarToggle.setAttribute('aria-expanded', String(!collapsed));
+            sidebarToggle.setAttribute('aria-label', collapsed ? 'Expand sidebar' : 'Collapse sidebar');
+            sidebarToggle.title = collapsed ? 'Expand sidebar' : 'Collapse sidebar';
+            const sidebarIcon = sidebarToggle.querySelector('.material-symbols-rounded');
+            if (sidebarIcon) sidebarIcon.textContent = collapsed ? 'chevron_right' : 'chevron_left';
+        });
         sidebarLinks.forEach((link) => {
             const label = link.dataset.sidebarLabel;
             if (collapsed) {
@@ -33,10 +34,12 @@ if (sidebarShell && sidebarToggle) {
     });
 
     setSidebarCollapsed(window.localStorage.getItem('sidebar-collapsed') === 'true');
-    sidebarToggle.addEventListener('click', () => {
-        const collapsed = !sidebarShell.classList.contains('sidebar-collapsed');
-        setSidebarCollapsed(collapsed);
-        window.localStorage.setItem('sidebar-collapsed', String(collapsed));
+    sidebarToggles.forEach((sidebarToggle) => {
+        sidebarToggle.addEventListener('click', () => {
+            const collapsed = !sidebarShell.classList.contains('sidebar-collapsed');
+            setSidebarCollapsed(collapsed);
+            window.localStorage.setItem('sidebar-collapsed', String(collapsed));
+        });
     });
 }
 

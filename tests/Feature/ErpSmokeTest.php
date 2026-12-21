@@ -272,7 +272,7 @@ class ErpSmokeTest extends TestCase
 
         $this->get(route('modules.show', 'projects'))
             ->assertOk()
-            ->assertSee('Projects & Investments', false)
+            ->assertSee('Investments', false)
             ->assertSee('Submit for Approval');
 
         $this->post(route('project-investments.store'), [
@@ -1932,7 +1932,7 @@ class ErpSmokeTest extends TestCase
         $this->actingAs($user)
             ->get('/modules/bank')
             ->assertOk()
-            ->assertSee('Bank & Cash');
+            ->assertSee('Banking');
     }
 
     public function test_super_admin_can_register_and_switch_between_isolated_companies(): void
@@ -2164,7 +2164,7 @@ class ErpSmokeTest extends TestCase
         $this->actingAs($user)
             ->get('/shares')
             ->assertOk()
-            ->assertSee('Shares & Capital', false)
+            ->assertSee('Share Capital', false)
             ->assertSee('Share Transfer')
             ->assertSee(route('shares.transfer'), false);
 
@@ -3043,7 +3043,7 @@ class ErpSmokeTest extends TestCase
         $this->actingAs($operator)
             ->get('/dashboard')
             ->assertOk()
-            ->assertDontSee('Bank & Cash', false);
+            ->assertDontSee('Banking', false);
 
         $this->actingAs($operator)
             ->get('/modules/bank')
@@ -3064,12 +3064,12 @@ class ErpSmokeTest extends TestCase
         $this->actingAs($operator)
             ->get('/dashboard')
             ->assertOk()
-            ->assertSee('Bank & Cash', false);
+            ->assertSee('Banking', false);
 
         $this->actingAs($operator)
             ->get('/modules/bank')
             ->assertOk()
-            ->assertSee('Bank & Cash');
+            ->assertSee('Banking');
 
         $this->assertDatabaseHas('role_module_permissions', [
             'role' => 'Operator',

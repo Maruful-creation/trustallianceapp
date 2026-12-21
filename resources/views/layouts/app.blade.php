@@ -53,6 +53,7 @@
         .sidebar-brand { position:sticky; top:0; z-index:5; border-bottom:1px solid #dbe4f0; background:#f8fafc; }
         .sidebar-toggle { color:#475569; }
         .sidebar-toggle:hover, .sidebar-toggle:focus { color:#1d4ed8; background:#eaf2ff; }
+        .sidebar-brand-toggle { width:34px; height:34px; margin-left:auto; padding:0; flex:0 0 34px; }
         .metric-card { border:0; border-left:4px solid var(--gold); box-shadow:0 3px 14px rgba(37,99,235,.08); }
         .chart-card { height:100%; border:0; box-shadow:0 3px 14px rgba(37,99,235,.08); }
         .chart-card .card-body { padding:1.25rem; }
@@ -184,6 +185,8 @@
             .sidebar-collapsed .sidebar-brand-copy,
             .sidebar-collapsed .menu-label { display:none; }
             .sidebar-collapsed .brand-logo { width:44px; height:44px; }
+            .sidebar-collapsed .sidebar-brand { flex-direction:column; gap:.5rem !important; }
+            .sidebar-collapsed .sidebar-brand-toggle { margin:.25rem auto 0; }
             .sidebar-collapsed .sidebar .nav-link { justify-content:center; gap:0; padding-right:.25rem; padding-left:.25rem; }
             .sidebar-collapsed .sidebar .nav-link > span:not(.material-symbols-rounded),
             .sidebar-collapsed .sidebar .nav-link > .material-symbols-rounded.ms-auto,
@@ -210,6 +213,15 @@
                     <div class="brand">{{ $activeCompany?->name ?? 'TRUST ALLIANCE' }}</div>
                     <small class="text-secondary">ERP System</small>
                 </div>
+                <button
+                    type="button"
+                    class="btn btn-light btn-sm btn-icon sidebar-toggle sidebar-brand-toggle"
+                    data-sidebar-toggle
+                    aria-controls="appSidebar"
+                    aria-expanded="true"
+                    aria-label="Collapse sidebar"
+                    title="Collapse sidebar"
+                ><span class="material-symbols-rounded" aria-hidden="true">chevron_left</span></button>
             </div>
             <nav>
                 @if(isset($moduleAccess['dashboard']))
@@ -224,9 +236,8 @@
                 @endif
 
                 @if(isset($moduleAccess['members']) || isset($moduleAccess['applications']) || isset($moduleAccess['status']))
-                    <div class="menu-label">Membership</div>
                     <a class="nav-link" data-bs-toggle="collapse" href="#applicationMenu" role="button" aria-expanded="{{ request()->routeIs('members', 'applications.*') || in_array(request()->route('module'), ['applications', 'kyc', 'status'], true) ? 'true' : 'false' }}">
-                        <span class="material-symbols-rounded">assignment</span><span>Application</span><span class="material-symbols-rounded ms-auto">expand_more</span>
+                        <span class="material-symbols-rounded">assignment</span><span>Membership</span><span class="material-symbols-rounded ms-auto">expand_more</span>
                     </a>
                     <div class="collapse {{ request()->routeIs('members', 'applications.*') || in_array(request()->route('module'), ['applications', 'kyc', 'status'], true) ? 'show' : '' }} submenu" id="applicationMenu">
                         @if(isset($moduleAccess['members']))
@@ -241,9 +252,8 @@
                 @endif
 
                 @if(isset($moduleAccess['shares']) || isset($moduleAccess['register']) || isset($moduleAccess['nav']))
-                    <div class="menu-label">Fund Operations</div>
                     <a class="nav-link" data-bs-toggle="collapse" href="#shareMenu" role="button" aria-expanded="{{ request()->routeIs('shares', 'shares.transfer') || in_array(request()->route('module'), ['register', 'nav'], true) ? 'true' : 'false' }}">
-                        <span class="material-symbols-rounded">account_balance</span><span>Shares & Capital</span><span class="material-symbols-rounded ms-auto">expand_more</span>
+                        <span class="material-symbols-rounded">account_balance</span><span>Share Capital</span><span class="material-symbols-rounded ms-auto">expand_more</span>
                     </a>
                     <div class="collapse {{ request()->routeIs('shares', 'shares.transfer') || in_array(request()->route('module'), ['register', 'nav'], true) ? 'show' : '' }} submenu" id="shareMenu">
                         @if(isset($moduleAccess['shares']))
@@ -259,7 +269,6 @@
                 @endif
 
                 @if(isset($moduleAccess['accounting']) || isset($moduleAccess['accounts']) || isset($moduleAccess['vouchers']) || isset($moduleAccess['ledger']) || isset($moduleAccess['bank']) || isset($moduleAccess['projects']))
-                    <div class="menu-label">Finance</div>
                     @if(isset($moduleAccess['accounting']) || isset($moduleAccess['accounts']) || isset($moduleAccess['vouchers']) || isset($moduleAccess['ledger']))
                         <a class="nav-link" data-bs-toggle="collapse" href="#accountingMenu" role="button" aria-expanded="{{ in_array(request()->route('module'), ['accounting', 'accounts', 'vouchers', 'ledger'], true) ? 'true' : 'false' }}">
                             <span class="material-symbols-rounded">calculate</span><span>Accounting</span><span class="material-symbols-rounded ms-auto">expand_more</span>
@@ -273,17 +282,16 @@
                         </div>
                     @endif
                     @if(isset($moduleAccess['bank']))
-                        <a class="nav-link {{ request()->route('module') === 'bank' ? 'active' : '' }}" href="{{ route('modules.show', 'bank') }}"><span class="material-symbols-rounded">account_balance_wallet</span><span>Bank & Cash</span></a>
+                        <a class="nav-link {{ request()->route('module') === 'bank' ? 'active' : '' }}" href="{{ route('modules.show', 'bank') }}"><span class="material-symbols-rounded">account_balance_wallet</span><span>Banking</span></a>
                     @endif
                     @if(isset($moduleAccess['projects']))
-                        <a class="nav-link {{ request()->route('module') === 'projects' ? 'active' : '' }}" href="{{ route('modules.show', 'projects') }}"><span class="material-symbols-rounded">real_estate_agent</span><span>Projects & Investments</span></a>
+                        <a class="nav-link {{ request()->route('module') === 'projects' ? 'active' : '' }}" href="{{ route('modules.show', 'projects') }}"><span class="material-symbols-rounded">real_estate_agent</span><span>Investments</span></a>
                     @endif
                 @endif
 
                 @if(isset($moduleAccess['governance']) || isset($moduleAccess['withdrawals']))
-                    <div class="menu-label">Governance & Exit</div>
                     @if(isset($moduleAccess['governance']))
-                        <a class="nav-link {{ request()->route('module') === 'governance' ? 'active' : '' }}" href="{{ route('modules.show', 'governance') }}"><span class="material-symbols-rounded">how_to_vote</span><span>Governance & Voting</span></a>
+                        <a class="nav-link {{ request()->route('module') === 'governance' ? 'active' : '' }}" href="{{ route('modules.show', 'governance') }}"><span class="material-symbols-rounded">how_to_vote</span><span>Governance</span></a>
                     @endif
                     @if(isset($moduleAccess['withdrawals']))
                         <a class="nav-link {{ request()->route('module') === 'withdrawals' ? 'active' : '' }}" href="{{ route('modules.show', 'withdrawals') }}"><span class="material-symbols-rounded">published_with_changes</span><span>Withdrawals</span></a>
@@ -291,10 +299,9 @@
                 @endif
 
                 @if(isset($moduleAccess['reports']))
-                    <div class="menu-label">Reporting</div>
                     @php($reportsMenuOpen = request()->route('module') === 'reports' || request()->routeIs('reports.member-ledger'))
                     <a class="nav-link" data-bs-toggle="collapse" href="#reportsMenu" role="button" aria-expanded="{{ $reportsMenuOpen ? 'true' : 'false' }}">
-                        <span class="material-symbols-rounded">assessment</span><span>Reports & Exports</span><span class="material-symbols-rounded ms-auto">expand_more</span>
+                        <span class="material-symbols-rounded">assessment</span><span>Reports</span><span class="material-symbols-rounded ms-auto">expand_more</span>
                     </a>
                     <div class="collapse {{ $reportsMenuOpen ? 'show' : '' }} submenu" id="reportsMenu">
                         <a class="nav-link {{ request()->route('module') === 'reports' ? 'active' : '' }}" href="{{ route('modules.show', 'reports') }}"><span class="material-symbols-rounded">payments</span><span>Member-wise Collection</span></a>
@@ -302,9 +309,8 @@
                     </div>
                 @endif
                 @if(auth()->user()->role === 'Super Admin')
-                    <div class="menu-label text-gold">Super Admin</div>
                     <a class="nav-link" data-bs-toggle="collapse" href="#adminMenu" role="button" aria-expanded="{{ request()->routeIs('admin.*', 'approvals') ? 'true' : 'false' }}">
-                        <span class="material-symbols-rounded">admin_panel_settings</span><span>System Control</span><span class="material-symbols-rounded ms-auto">expand_more</span>
+                        <span class="material-symbols-rounded">admin_panel_settings</span><span>Administration</span><span class="material-symbols-rounded ms-auto">expand_more</span>
                     </a>
                     <div class="collapse {{ request()->routeIs('admin.*', 'approvals') ? 'show' : '' }} submenu" id="adminMenu">
                         @if(isset($moduleAccess['approvals']))

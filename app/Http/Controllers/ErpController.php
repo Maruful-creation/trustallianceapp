@@ -865,17 +865,17 @@ class ErpController extends Controller
             'email' => ['nullable', 'email', 'max:255'],
             'profession' => ['nullable', 'string', 'max:255'],
             'committed_share_quantity' => ['required', 'numeric', 'min:0.0001', 'max:9999999999999999'],
-            'nid_document' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:2048'],
-            'profile_image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
-            'signature_image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'nid_document' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
+            'profile_image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'signature_image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'nominees' => ['required', 'array', 'min:1'],
             'nominees.*.name' => ['required', 'string', 'max:255'],
             'nominees.*.relationship' => ['required', 'string', 'max:100'],
             'nominees.*.mobile' => ['required', 'string', 'max:30'],
             'nominees.*.nid_number' => ['required', 'string', 'max:50'],
             'nominees.*.percentage' => ['required', 'numeric', 'decimal:0,2', 'min:0.01', 'max:100'],
-            'nominees.*.photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
-            'nominees.*.nid_document' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:2048'],
+            'nominees.*.photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'nominees.*.nid_document' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
         ]);
 
         $nominees = $data['nominees'];
@@ -1004,9 +1004,9 @@ class ErpController extends Controller
             'email' => $emailRules,
             'profession' => ['nullable', 'string', 'max:255'],
             'committed_share_quantity' => ['required', 'numeric', 'min:0.0001', 'max:9999999999999999'],
-            'nid_document' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:2048'],
-            'profile_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
-            'signature_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'nid_document' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
+            'profile_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'signature_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'nominees' => ['required', 'array', 'min:1'],
             'nominees.*.id' => ['nullable', 'integer', 'distinct'],
             'nominees.*.name' => ['required', 'string', 'max:255'],
@@ -1014,8 +1014,8 @@ class ErpController extends Controller
             'nominees.*.mobile' => ['required', 'string', 'max:30'],
             'nominees.*.nid_number' => ['required', 'string', 'max:50'],
             'nominees.*.percentage' => ['required', 'numeric', 'decimal:0,2', 'min:0.01', 'max:100'],
-            'nominees.*.photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
-            'nominees.*.nid_document' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:2048'],
+            'nominees.*.photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'nominees.*.nid_document' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
         ]);
 
         $nominees = $data['nominees'];

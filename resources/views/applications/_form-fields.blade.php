@@ -34,19 +34,19 @@
     <div class="col-md-4">
         <label class="form-label" for="nid_document">NID</label>
         <input id="nid_document" type="file" name="nid_document" class="form-control" accept=".jpg,.jpeg,.png,.pdf" @if(!isset($member)) required @endif>
-        <small class="form-text text-muted">JPG, PNG, or PDF; up to 2 MB.</small>
+        <small class="form-text text-warning-emphasis fw-semibold">Warning: Maximum file size is 5 MB. JPG, PNG, or PDF.</small>
         @if(isset($member) && $member->nid_document_path)<small class="form-text text-muted">Current NID is saved; upload a new file to replace it.</small>@endif
     </div>
     <div class="col-md-4">
         <label class="form-label" for="profile_image">Profile image</label>
         <input id="profile_image" type="file" name="profile_image" class="form-control" accept="image/jpeg,image/png,image/webp" @if(!isset($member)) required @endif>
-        <small class="form-text text-muted">JPG, PNG, or WebP; up to 2 MB.</small>
+        <small class="form-text text-warning-emphasis fw-semibold">Warning: Maximum file size is 5 MB. JPG, PNG, or WebP.</small>
         @if(isset($member) && $member->profile_image_path)<small class="form-text text-muted">Current image is saved; upload a new file to replace it.</small>@endif
     </div>
     <div class="col-md-4">
         <label class="form-label" for="signature_image">Signature image</label>
         <input id="signature_image" type="file" name="signature_image" class="form-control" accept="image/jpeg,image/png,image/webp" @if(!isset($member)) required @endif>
-        <small class="form-text text-muted">JPG, PNG, or WebP; up to 2 MB.</small>
+        <small class="form-text text-warning-emphasis fw-semibold">Warning: Maximum file size is 5 MB. JPG, PNG, or WebP.</small>
         @if(isset($member) && $member->signature_image_path)<small class="form-text text-muted">Current signature is saved; upload a new file to replace it.</small>@endif
     </div>
 </div>
@@ -123,14 +123,14 @@
                     <div>
                         <label class="form-label" for="nominee_{{ $index }}_photo">Photo</label>
                         <input id="nominee_{{ $index }}_photo" type="file" name="nominees[{{ $index }}][photo]" class="form-control" accept="image/jpeg,image/png,image/webp" @if(!isset($member) || empty($nominee['id'])) required @endif>
-                        <small class="form-text text-muted">JPG, PNG, or WebP; up to 2 MB.</small>
+                        <small class="form-text text-warning-emphasis fw-semibold">Warning: Maximum file size is 5 MB. JPG, PNG, or WebP.</small>
                         @if(isset($member) && !empty($nominee['id']))<small class="form-text text-muted">Current photo is saved; upload a new file to replace it.</small>@endif
                         @error("nominees.$index.photo")<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
                     </div>
                     <div>
                         <label class="form-label" for="nominee_{{ $index }}_nid_document">NID copy</label>
                         <input id="nominee_{{ $index }}_nid_document" type="file" name="nominees[{{ $index }}][nid_document]" class="form-control" accept=".jpg,.jpeg,.png,.pdf" @if(!isset($member) || empty($nominee['id'])) required @endif>
-                        <small class="form-text text-muted">JPG, PNG, or PDF; up to 2 MB.</small>
+                        <small class="form-text text-warning-emphasis fw-semibold">Warning: Maximum file size is 5 MB. JPG, PNG, or PDF.</small>
                         @if(isset($member) && !empty($nominee['id']))<small class="form-text text-muted">Current NID is saved; upload a new file to replace it.</small>@endif
                         @error("nominees.$index.nid_document")<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
                     </div>
@@ -172,12 +172,12 @@
                 <div>
                     <label class="form-label" for="nominee___INDEX___photo">Photo</label>
                     <input id="nominee___INDEX___photo" type="file" name="nominees[__INDEX__][photo]" class="form-control" accept="image/jpeg,image/png,image/webp" required>
-                    <small class="form-text text-muted">JPG, PNG, or WebP; up to 2 MB.</small>
+                    <small class="form-text text-warning-emphasis fw-semibold">Warning: Maximum file size is 5 MB. JPG, PNG, or WebP.</small>
                 </div>
                 <div>
                     <label class="form-label" for="nominee___INDEX___nid_document">NID copy</label>
                     <input id="nominee___INDEX___nid_document" type="file" name="nominees[__INDEX__][nid_document]" class="form-control" accept=".jpg,.jpeg,.png,.pdf" required>
-                    <small class="form-text text-muted">JPG, PNG, or PDF; up to 2 MB.</small>
+                    <small class="form-text text-warning-emphasis fw-semibold">Warning: Maximum file size is 5 MB. JPG, PNG, or PDF.</small>
                 </div>
             </div>
         </div>

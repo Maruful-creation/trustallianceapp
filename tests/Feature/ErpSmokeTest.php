@@ -2408,6 +2408,7 @@ class ErpSmokeTest extends TestCase
             ->assertSee('name="mobile"', false)
             ->assertSee('name="nid_document"', false)
             ->assertSee('name="profile_image"', false)
+            ->assertSee('Warning: Maximum file size is 5 MB.', false)
             ->assertSee('name="signature_image"', false)
             ->assertSee('name="committed_share_quantity"', false)
             ->assertSee('name="nominees[0][name]"', false)
@@ -2539,7 +2540,7 @@ class ErpSmokeTest extends TestCase
         $this->assertDatabaseCount('member_nominees', 0);
     }
 
-    public function test_member_and_nominee_image_and_pdf_uploads_cannot_exceed_two_megabytes(): void
+    public function test_member_and_nominee_image_and_pdf_uploads_cannot_exceed_five_megabytes(): void
     {
         Storage::fake('local');
         $user = User::factory()->create(['role' => 'Operator']);
@@ -2569,14 +2570,21 @@ class ErpSmokeTest extends TestCase
             ['nominees.0.nid_document', 'nominee-nid.pdf', 'application/pdf'],
         ] as [$field, $filename, $mimeType]) {
             $payload = $validPayload();
-            data_set($payload, $field, UploadedFile::fake()->create($filename, 2049, $mimeType));
+            data_set($payload, $field, UploadedFile::fake()->create($filename, 5121, $mimeType));
 
             $this->actingAs($user)
                 ->post('/applications/register', $payload)
                 ->assertSessionHasErrors($field);
         }
 
-        $this->assertDatabaseCount('members', 0);
+        $atLimitPayload = $validPayload();
+        $atLimitPayload['nid_document'] = UploadedFile::fake()->create('national-id.pdf', 5120, 'application/pdf');
+
+        $this->actingAs($user)
+            ->post('/applications/register', $atLimitPayload)
+            ->assertRedirect(route('applications.register'));
+
+        $this->assertDatabaseCount('members', 1);
     }
 
     public function test_super_admin_can_edit_member_profile_and_replace_kyc_files(): void

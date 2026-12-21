@@ -589,7 +589,6 @@ class ErpController extends Controller
             ->count();
         $pendingSharePurchases = ShareTransaction::where('status', 'pending')->count();
         $pendingMemberApplications = Member::where('status', 'pending')->count();
-        $activeAccounts = DB::table('accounts')->where('company_id', $companyId)->where('is_active', true)->count();
         $navHistoryStart = now()->startOfMonth()->subMonths(5);
         $shareValueGrowth = NavRate::query()
             ->where('status', 'approved')
@@ -634,7 +633,6 @@ class ErpController extends Controller
             'recentMonthPurchases',
             'pendingSharePurchases',
             'pendingMemberApplications',
-            'activeAccounts',
             'shareValueGrowth',
             'monthlyShareGrowth',
             'memberVotingResolutions'

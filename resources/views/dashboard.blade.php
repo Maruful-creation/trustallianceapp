@@ -69,7 +69,6 @@
     <div class="col-md-3"><div class="card metric-card h-100"><div class="card-body d-flex justify-content-between"><div><div class="text-muted">Approved Purchases This Month</div><h2>{{ $recentMonthPurchases }}</h2></div><span class="material-symbols-rounded text-gold" style="font-size:38px">shopping_cart</span></div></div></div>
     <div class="col-md-3"><div class="card metric-card h-100"><div class="card-body d-flex justify-content-between"><div><div class="text-muted">Pending Share Purchases</div><h2>{{ $pendingSharePurchases }}</h2></div><span class="material-symbols-rounded text-gold" style="font-size:38px">pending_actions</span></div></div></div>
     <div class="col-md-3"><div class="card metric-card h-100"><div class="card-body d-flex justify-content-between"><div><div class="text-muted">Pending Member Applications</div><h2>{{ $pendingMemberApplications }}</h2></div><span class="material-symbols-rounded text-gold" style="font-size:38px">person_search</span></div></div></div>
-    <div class="col-md-3"><div class="card metric-card h-100"><div class="card-body d-flex justify-content-between"><div><div class="text-muted">Active Accounts</div><h2>{{ $activeAccounts }}</h2></div><span class="material-symbols-rounded text-gold" style="font-size:38px">account_balance</span></div></div></div>
 </div>
 <div class="row g-3 mt-1 dashboard-chart-row">
     <section class="col-lg-6" aria-labelledby="share-value-growth-heading">

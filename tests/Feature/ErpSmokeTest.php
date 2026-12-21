@@ -222,7 +222,7 @@ class ErpSmokeTest extends TestCase
             ->assertSee('share-value-chart-card', false)
             ->assertDontSee('Member Status')
             ->assertDontSee('9,999.0000')
-            ->assertSee('Active Accounts')
+            ->assertDontSee('Active Accounts')
             ->assertSee('Registered Members')
             ->assertSee('All-Time Approved Shares')
             ->assertSee('Total Approved Share Value')

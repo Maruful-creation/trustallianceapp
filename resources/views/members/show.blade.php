@@ -25,7 +25,8 @@
 <article class="member-cv">
     <header class="member-cv-header">
         <div class="member-cv-avatar">
-            @if(auth()->user()->role === 'Super Admin' && $member->profile_image_path)
+            @if((auth()->user()->role === 'Super Admin'
+                || (auth()->user()->role === 'Member' && (int) $member->user_id === (int) auth()->id())) && $member->profile_image_path)
                 <img src="{{ route('admin.members.profile-photo', $member) }}" alt="{{ $member->full_name }} profile photo">
             @else
                 <span>{{ collect(explode(' ', trim($member->full_name)))->filter()->take(2)->map(fn ($part) => mb_substr($part, 0, 1))->implode('') }}</span>

@@ -1320,14 +1320,13 @@ class ErpController extends Controller
 
     public function downloadMemberDocument(Request $request, Member $member, string $document): StreamedResponse
     {
-        abort_unless($request->user()->role === 'Super Admin', 403, 'Super Admin access is required.');
-
         $documentColumns = [
             'nid' => 'nid_document_path',
             'profile' => 'profile_image_path',
             'signature' => 'signature_image_path',
         ];
         abort_unless(array_key_exists($document, $documentColumns), 404);
+        $this->authorizeMemberDocumentAccess($request, $member, $document);
 
         $path = $member->{$documentColumns[$document]};
         $disk = Storage::disk(config('filesystems.member_documents_disk'));
@@ -1343,13 +1342,26 @@ class ErpController extends Controller
 
     public function showMemberProfilePhoto(Request $request, Member $member): StreamedResponse
     {
-        abort_unless($request->user()->role === 'Super Admin', 403, 'Super Admin access is required.');
+        $this->authorizeMemberDocumentAccess($request, $member, 'profile');
 
         $path = $member->profile_image_path;
         $disk = Storage::disk(config('filesystems.member_documents_disk'));
         abort_unless(is_string($path) && $disk->exists($path), 404);
 
         return $disk->response($path, null, ['Cache-Control' => 'private, no-store'], 'inline');
+    }
+
+    private function authorizeMemberDocumentAccess(Request $request, Member $member, string $document): void
+    {
+        if ($request->user()->role === 'Super Admin') {
+            return;
+        }
+
+        abort_unless($request->user()->role === 'Member', 403, 'Super Admin access is required.');
+        abort_unless(
+            $document === 'profile' && (int) $member->user_id === (int) $request->user()->id,
+            404
+        );
     }
 
     public function showCompanyLogo(Request $request, string $path): StreamedResponse

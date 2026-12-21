@@ -177,6 +177,46 @@ class ErpSmokeTest extends TestCase
         $this->get(route('member.reports'))->assertForbidden();
     }
 
+    public function test_member_can_access_only_their_own_profile_document(): void
+    {
+        Storage::fake('local');
+        $user = User::factory()->create(['role' => 'Member']);
+        $member = \App\Models\Member::create([
+            'member_code' => 'TA-OWN-DOCUMENT',
+            'user_id' => $user->id,
+            'full_name' => 'Own Document Member',
+            'mobile' => '01700000023',
+            'status' => 'active',
+            'profile_image_path' => 'member-documents/1/profile.png',
+        ]);
+        $otherMember = \App\Models\Member::create([
+            'member_code' => 'TA-OTHER-DOCUMENT',
+            'full_name' => 'Other Document Member',
+            'mobile' => '01700000024',
+            'status' => 'active',
+            'profile_image_path' => 'member-documents/2/profile.png',
+        ]);
+        Storage::disk('local')->put($member->profile_image_path, 'own profile image');
+        Storage::disk('local')->put($otherMember->profile_image_path, 'other profile image');
+
+        $this->actingAs($user)
+            ->get(route('admin.members.documents.download', [$member, 'profile']))
+            ->assertOk();
+
+        $this->get(route('admin.members.profile-photo', $member))
+            ->assertOk();
+
+        $this->get(route('member.profile'))
+            ->assertOk()
+            ->assertSee(route('admin.members.profile-photo', $member), false);
+
+        $this->get(route('admin.members.documents.download', [$otherMember, 'profile']))
+            ->assertNotFound();
+
+        $this->get(route('admin.members.documents.download', [$member, 'nid']))
+            ->assertNotFound();
+    }
+
     public function test_dashboard_displays_share_growth_member_status_and_accounting_progress_charts(): void
     {
         $user = User::factory()->create(['role' => 'Member']);

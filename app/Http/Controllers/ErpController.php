@@ -608,7 +608,14 @@ class ErpController extends Controller
     public function dashboard(Request $request): View
     {
         $companyId = app(CompanyContext::class)->id();
-        $memberVotingResolutions = app(GovernanceController::class)->pendingMemberVotes($request);
+        $governanceController = app(GovernanceController::class);
+        $memberVotingResolutions = $governanceController->pendingMemberVotes($request);
+        $upcomingMemberVotes = $governanceController->upcomingMemberVotes($request);
+        $nextMemberVotingAt = $upcomingMemberVotes
+            ->map(fn ($resolution) => $resolution->meeting->scheduled_at)
+            ->filter()
+            ->sort()
+            ->first();
         $members = Member::count();
         $activeMembers = Member::where('status', 'active')->count();
         $shares = ShareTransaction::where('status', 'approved')->sum('quantity');
@@ -708,7 +715,8 @@ class ErpController extends Controller
             'pendingMemberApplications',
             'shareValueGrowth',
             'monthlyShareGrowth',
-            'memberVotingResolutions'
+            'memberVotingResolutions',
+            'nextMemberVotingAt'
         ));
     }
 

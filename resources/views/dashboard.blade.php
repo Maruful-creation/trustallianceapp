@@ -138,14 +138,19 @@
         </div>
     </section>
 </div>
-@if($memberVotingResolutions->isNotEmpty())
+@php
+    $activeMemberVotingResolutions = $memberVotingResolutions->filter(
+        fn ($resolution) => $resolution->meeting->scheduled_at->lessThanOrEqualTo(now())
+    );
+@endphp
+@if($activeMemberVotingResolutions->isNotEmpty())
     <details class="card shadow position-fixed" open style="right:1rem;bottom:1rem;z-index:1045;width:min(28rem, calc(100vw - 2rem));max-height:80vh">
         <summary class="card-header bg-white d-flex justify-content-between align-items-center gap-2" style="cursor:pointer">
             <span class="fw-semibold">Member voting</span>
-            <span class="badge text-bg-primary">{{ $memberVotingResolutions->count() }} pending</span>
+            <span class="badge text-bg-primary">{{ $activeMemberVotingResolutions->count() }} pending</span>
         </summary>
         <div class="p-3" style="max-height:68vh;overflow-y:auto">
-            @foreach($memberVotingResolutions as $resolution)
+            @foreach($activeMemberVotingResolutions as $resolution)
                 @php($eligibleVote = $resolution->voters->first())
                 <section class="border rounded p-3 mb-3">
                     <h6 class="mb-1">Agenda</h6>
@@ -178,5 +183,21 @@
             <a class="btn btn-outline-secondary btn-sm w-100" href="{{ route('modules.show', 'governance') }}">View meetings and minutes</a>
         </div>
     </details>
+@endif
+@if($nextMemberVotingAt)
+    <script>
+        (() => {
+            const scheduledAt = Date.parse(@json($nextMemberVotingAt->toIso8601String()));
+            const refreshAtMeetingTime = () => {
+                const millisecondsRemaining = scheduledAt - Date.now();
+                if (millisecondsRemaining <= 0) {
+                    window.location.reload();
+                    return;
+                }
+                window.setTimeout(refreshAtMeetingTime, Math.min(millisecondsRemaining + 250, 2147483647));
+            };
+            refreshAtMeetingTime();
+        })();
+    </script>
 @endif
 @endsection

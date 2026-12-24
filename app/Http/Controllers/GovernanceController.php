@@ -27,27 +27,19 @@ class GovernanceController extends Controller
             return collect();
         }
 
-        $member = Member::query()
-            ->where('user_id', $user->id)
-            ->where('status', 'active')
-            ->whereHas('user', fn ($query) => $query->where('role', 'Member')->where('status', 'active'))
-            ->first();
-        if (!$member) {
+        $member = $this->activeMemberForUser($user);
+        return $member ? $this->memberVotableResolutions($member, false) : collect();
+    }
+
+    public function upcomingMemberVotes(Request $request): Collection
+    {
+        $user = $request->user();
+        if ($user->role !== 'Member') {
             return collect();
         }
 
-        return GovernanceResolution::query()
-            ->with([
-                'meeting:id,agenda',
-                'voters' => fn ($query) => $query->where('member_id', $member->id)->with('vote'),
-            ])
-            ->where('status', 'open')
-            ->where('closes_at', '>', now())
-            ->whereHas('voters', fn ($query) => $query->where('member_id', $member->id))
-            ->orderBy('closes_at')
-            ->get()
-            ->filter(fn (GovernanceResolution $resolution): bool => $resolution->voters->first()?->vote === null)
-            ->values();
+        $member = $this->activeMemberForUser($user);
+        return $member ? $this->memberVotableResolutions($member, true) : collect();
     }
 
     public function index(Request $request): View
@@ -336,6 +328,38 @@ class GovernanceController extends Controller
         }
 
         return $holdings;
+    }
+
+    private function activeMemberForUser($user): ?Member
+    {
+        return Member::query()
+            ->where('user_id', $user->id)
+            ->where('status', 'active')
+            ->whereHas('user', fn ($query) => $query->where('role', 'Member')->where('status', 'active'))
+            ->first();
+    }
+
+    private function memberVotableResolutions(Member $member, bool $upcoming): Collection
+    {
+        return GovernanceResolution::query()
+            ->with([
+                'meeting:id,agenda,scheduled_at',
+                'voters' => fn ($query) => $query->where('member_id', $member->id)->with('vote'),
+            ])
+            ->where('status', 'open')
+            ->where('closes_at', '>', now())
+            ->whereHas('voters', fn ($query) => $query->where('member_id', $member->id))
+            ->orderBy('closes_at')
+            ->get()
+            ->filter(function (GovernanceResolution $resolution) use ($upcoming): bool {
+                if ($resolution->voters->first()?->vote !== null) {
+                    return false;
+                }
+
+                $meetingIsUpcoming = $resolution->meeting->scheduled_at->isAfter(now());
+                return $upcoming ? $meetingIsUpcoming : !$meetingIsUpcoming;
+            })
+            ->values();
     }
 
     private function tally(Collection $votes): array

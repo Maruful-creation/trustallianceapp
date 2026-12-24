@@ -905,7 +905,7 @@ class ErpSmokeTest extends TestCase
         ]);
         $meeting = \App\Models\GovernanceMeeting::create([
             'title' => 'Dashboard Voting Meeting',
-            'scheduled_at' => now()->addDay(),
+            'scheduled_at' => now()->subMinute(),
             'agenda' => 'Review the community solar project.',
             'created_by' => $admin->id,
         ]);
@@ -948,6 +948,7 @@ class ErpSmokeTest extends TestCase
             ->assertOk()
             ->assertDontSee('Approve project budget');
     }
+
 
     public function test_general_ledger_shows_posted_statement_with_opening_and_running_balances(): void
     {

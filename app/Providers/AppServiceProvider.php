@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Models\Company;
 use App\Models\User;
 use App\Support\CompanyContext;
+use App\Support\ModulePermissions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\URL;
@@ -41,16 +42,9 @@ class AppServiceProvider extends ServiceProvider
             $activeCompany = $companyContext->company();
 
             if ($user?->role === 'Super Admin') {
-                $moduleAccess = array_fill_keys(array_keys(config('erp_modules')), true);
+                $moduleAccess = app(ModulePermissions::class)->forUser($user);
             } elseif ($user) {
-                $moduleAccess = array_fill_keys(
-                    DB::table('role_module_permissions')
-                        ->where('role', $user->role)
-                        ->where('can_view', true)
-                        ->pluck('module_key')
-                        ->all(),
-                    true
-                );
+                $moduleAccess = app(ModulePermissions::class)->forUser($user);
             }
 
             $view->with([

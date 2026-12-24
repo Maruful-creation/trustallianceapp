@@ -9,6 +9,7 @@ use App\Models\Member;
 use App\Models\NavRate;
 use App\Models\ShareTransaction;
 use App\Support\CompanyContext;
+use App\Support\ModulePermissions;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -216,7 +217,10 @@ class AdminController extends Controller
         $this->authorizeSuperAdmin($request);
 
         $roles = ['Treasurer', 'Accountant', 'Operator', 'Auditor', 'Member'];
-        $moduleKeys = array_keys(config('erp_modules'));
+        $moduleKeys = array_unique([
+            ...array_keys(config('erp_modules')),
+            ...array_keys(config('erp_submodules', [])),
+        ]);
         $data = $request->validate([
             'role' => ['required', 'in:' . implode(',', $roles)],
             'permissions' => ['required', 'array', 'min:1'],
@@ -257,6 +261,94 @@ class AdminController extends Controller
 
         return redirect()->route('admin.role-permissions', ['role' => $data['role']])
             ->with('success', 'Panel and accounting permissions updated for ' . $data['role'] . '.');
+    }
+
+    public function userPermissions(Request $request, User $user): View
+    {
+        $this->authorizeSuperAdmin($request);
+        abort_unless((int) $user->company_id === app(CompanyContext::class)->id(), 404);
+
+        $moduleKeys = array_unique([
+            ...array_keys(config('erp_modules')),
+            ...array_keys(config('erp_submodules', [])),
+        ]);
+        $permissions = DB::table('user_module_permissions')
+            ->where('user_id', $user->id)
+            ->where('can_view', true)
+            ->pluck('module_key')
+            ->all();
+        $postPermissions = DB::table('user_module_permissions')
+            ->where('user_id', $user->id)
+            ->where('can_post', true)
+            ->pluck('module_key')
+            ->all();
+        $hasOverrides = DB::table('user_module_permissions')->where('user_id', $user->id)->exists();
+
+        return view('admin.user-permissions', [
+            'targetUser' => $user,
+            'modules' => config('erp_modules'),
+            'submodules' => config('erp_submodules', []),
+            'moduleKeys' => $moduleKeys,
+            'permissions' => $permissions,
+            'postPermissions' => $postPermissions,
+            'hasOverrides' => $hasOverrides,
+        ]);
+    }
+
+    public function updateUserPermissions(Request $request, User $user): RedirectResponse
+    {
+        $this->authorizeSuperAdmin($request);
+        abort_unless((int) $user->company_id === app(CompanyContext::class)->id(), 404);
+
+        $moduleKeys = array_unique([
+            ...array_keys(config('erp_modules')),
+            ...array_keys(config('erp_submodules', [])),
+        ]);
+        $data = $request->validate([
+            'permission_mode' => ['required', 'in:inherit,custom'],
+            'permissions' => ['nullable', 'array'],
+            'permissions.*' => ['string', 'distinct', 'in:' . implode(',', $moduleKeys)],
+            'post_permissions' => ['nullable', 'array'],
+            'post_permissions.*' => ['string', 'distinct', 'in:' . implode(',', $moduleKeys)],
+        ]);
+
+        DB::transaction(function () use ($data, $moduleKeys, $request, $user): void {
+            if ($data['permission_mode'] === 'inherit') {
+                DB::table('user_module_permissions')->where('user_id', $user->id)->delete();
+            } else {
+                $allowed = $data['permissions'] ?? [];
+                $postAllowed = $data['post_permissions'] ?? [];
+                foreach ($moduleKeys as $moduleKey) {
+                    DB::table('user_module_permissions')->updateOrInsert(
+                        ['user_id' => $user->id, 'module_key' => $moduleKey],
+                        [
+                            'can_view' => in_array($moduleKey, $allowed, true),
+                            'can_post' => in_array($moduleKey, $postAllowed, true),
+                            'created_at' => now(),
+                            'updated_at' => now(),
+                        ]
+                    );
+                }
+            }
+
+            AuditLog::create([
+                'user_id' => $request->user()->id,
+                'action' => 'admin.user_permissions.updated',
+                'entity_type' => User::class,
+                'entity_id' => $user->id,
+                'details' => json_encode([
+                    'summary' => 'User-specific module permissions updated.',
+                    'target_user' => $user->email,
+                    'permission_mode' => $data['permission_mode'],
+                    'modules' => $data['permissions'] ?? [],
+                    'post_modules' => $data['post_permissions'] ?? [],
+                ], JSON_THROW_ON_ERROR),
+                'ip_address' => $request->ip(),
+            ]);
+        });
+
+        return redirect()->route('admin.users.permissions', $user)
+            ->with('success', 'Login-specific module permissions updated.');
     }
 
     public function updateUser(Request $request, User $user): RedirectResponse

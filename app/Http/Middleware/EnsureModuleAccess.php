@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use App\Support\ModulePermissions;
 use Symfony\Component\HttpFoundation\Response;
 
 class EnsureModuleAccess
@@ -19,13 +20,16 @@ class EnsureModuleAccess
         }
 
         $moduleKey = $module === 'route-module' ? $request->route('module') : $module;
-        abort_unless(is_string($moduleKey) && array_key_exists($moduleKey, config('erp_modules', [])), 404);
+        abort_unless(
+            is_string($moduleKey)
+            && (
+                array_key_exists($moduleKey, config('erp_modules', []))
+                || array_key_exists($moduleKey, config('erp_submodules', []))
+            ),
+            404
+        );
 
-        $hasAccess = DB::table('role_module_permissions')
-            ->where('role', $user->role)
-            ->where('module_key', $moduleKey)
-            ->where('can_view', true)
-            ->exists();
+        $hasAccess = app(ModulePermissions::class)->hasView($user, $moduleKey);
 
         abort_unless($hasAccess, 403, 'Your role does not have access to this panel.');
 

@@ -13,6 +13,7 @@ use App\Models\ShareTransaction;
 use App\Models\ShareTransfer;
 use App\Models\User;
 use App\Support\CompanyContext;
+use App\Support\ModulePermissions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -608,6 +609,7 @@ class ErpController extends Controller
     public function dashboard(Request $request): View
     {
         $companyId = app(CompanyContext::class)->id();
+        $dashboardModuleAccess = app(ModulePermissions::class)->forUser($request->user());
         $governanceController = app(GovernanceController::class);
         $memberVotingResolutions = $governanceController->pendingMemberVotes($request);
         $upcomingMemberVotes = $governanceController->upcomingMemberVotes($request);
@@ -716,12 +718,15 @@ class ErpController extends Controller
             'shareValueGrowth',
             'monthlyShareGrowth',
             'memberVotingResolutions',
-            'nextMemberVotingAt'
+            'nextMemberVotingAt',
+            'dashboardModuleAccess'
         ));
     }
 
     public function approvals(): View
     {
+        $user = auth()->user();
+        $permissions = app(ModulePermissions::class);
         return view('approvals.index', [
             'shareRequests' => ShareTransaction::with('member')
                 ->where('status', 'pending')
@@ -731,11 +736,12 @@ class ErpController extends Controller
                 ->with('nominees')
                 ->latest()
                 ->get(),
-            'canApproveShares' => in_array(auth()->user()->role, [
-                'Super Admin',
-                'Treasurer',
-                'Accountant',
-            ], true),
+            'canApproveShares' => $permissions->canPost($user, 'approvals')
+                || $permissions->canPost($user, 'shares.purchases')
+                || in_array($user->role, ['Super Admin', 'Treasurer', 'Accountant'], true),
+            'canApproveMembers' => $permissions->canPost($user, 'approvals')
+                || $permissions->canPost($user, 'membership.applications')
+                || $user->role === 'Super Admin',
         ]);
     }
 
@@ -1945,11 +1951,11 @@ class ErpController extends Controller
 
     public function approveShare(Request $request, ShareTransaction $transaction): RedirectResponse
     {
-        if (!in_array($request->user()->role, [
-            'Super Admin',
-            'Treasurer',
-            'Accountant',
-        ], true)) {
+        $permissions = app(ModulePermissions::class);
+        $canApprove = $permissions->canPost($request->user(), 'approvals')
+            || $permissions->canPost($request->user(), 'shares.purchases')
+            || in_array($request->user()->role, ['Super Admin', 'Treasurer', 'Accountant'], true);
+        if (!$canApprove) {
             return back()->withErrors(['share' => 'Your role is not authorized to approve share purchases.']);
         }
 
@@ -2024,7 +2030,14 @@ class ErpController extends Controller
 
     public function updateShareRequest(Request $request, ShareTransaction $transaction): RedirectResponse
     {
-        abort_unless($request->user()->role === 'Super Admin', 403, 'Super Admin access is required.');
+        $permissions = app(ModulePermissions::class);
+        abort_unless(
+            $request->user()->role === 'Super Admin'
+            || $permissions->canPost($request->user(), 'approvals')
+            || $permissions->canPost($request->user(), 'shares.purchases'),
+            403,
+            'Share approval permission is required.'
+        );
 
         if ($transaction->status !== 'pending') {
             return back()->withErrors(['share' => 'Only pending share requests can be edited.']);
@@ -2074,7 +2087,14 @@ class ErpController extends Controller
 
     public function rejectShareRequest(Request $request, ShareTransaction $transaction): RedirectResponse
     {
-        abort_unless($request->user()->role === 'Super Admin', 403, 'Super Admin access is required.');
+        $permissions = app(ModulePermissions::class);
+        abort_unless(
+            $request->user()->role === 'Super Admin'
+            || $permissions->canPost($request->user(), 'approvals')
+            || $permissions->canPost($request->user(), 'shares.purchases'),
+            403,
+            'Share approval permission is required.'
+        );
 
         if ($transaction->status !== 'pending') {
             return back()->withErrors(['share' => 'Only pending share requests can be rejected.']);
@@ -2119,7 +2139,14 @@ class ErpController extends Controller
 
     public function approveMemberApplication(Request $request, Member $member): RedirectResponse
     {
-        abort_unless($request->user()->role === 'Super Admin', 403, 'Super Admin access is required.');
+        $permissions = app(ModulePermissions::class);
+        abort_unless(
+            $request->user()->role === 'Super Admin'
+            || $permissions->canPost($request->user(), 'approvals')
+            || $permissions->canPost($request->user(), 'membership.applications'),
+            403,
+            'Membership approval permission is required.'
+        );
 
         if ($member->status !== 'pending') {
             return back()->withErrors(['member' => 'Only pending membership applications can be approved.']);
@@ -2157,7 +2184,14 @@ class ErpController extends Controller
 
     public function rejectMemberApplication(Request $request, Member $member): RedirectResponse
     {
-        abort_unless($request->user()->role === 'Super Admin', 403, 'Super Admin access is required.');
+        $permissions = app(ModulePermissions::class);
+        abort_unless(
+            $request->user()->role === 'Super Admin'
+            || $permissions->canPost($request->user(), 'approvals')
+            || $permissions->canPost($request->user(), 'membership.applications'),
+            403,
+            'Membership approval permission is required.'
+        );
 
         if ($member->status !== 'pending') {
             return back()->withErrors(['member' => 'Only pending membership applications can be rejected.']);

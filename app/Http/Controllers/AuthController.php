@@ -7,6 +7,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use App\Support\ModulePermissions;
 use Illuminate\View\View;
 
 class AuthController extends Controller
@@ -70,11 +71,7 @@ class AuthController extends Controller
             'reports' => '/modules/reports',
         ];
 
-        $allowedModules = DB::table('role_module_permissions')
-            ->where('role', $user->role)
-            ->where('can_view', true)
-            ->pluck('module_key')
-            ->all();
+        $allowedModules = array_keys(app(ModulePermissions::class)->forUser($user));
 
         foreach ($paths as $module => $path) {
             if (in_array($module, $allowedModules, true)) {

@@ -141,6 +141,8 @@ Route::middleware(['auth', 'company.context'])->group(function () {
         Route::get('/', [AdminController::class, 'dashboard'])->name('dashboard');
         Route::get('/users', [AdminController::class, 'users'])->name('users');
         Route::post('/users/{user}', [AdminController::class, 'updateUser'])->name('users.update');
+        Route::get('/users/{user}/permissions', [AdminController::class, 'userPermissions'])->name('users.permissions');
+        Route::post('/users/{user}/permissions', [AdminController::class, 'updateUserPermissions'])->name('users.permissions.update');
         Route::post('/members/{member}/email', [AdminController::class, 'updateMemberEmail'])->name('members.email.update');
         Route::post('/members/{member}/invite', [AdminController::class, 'inviteMemberAccount'])->name('members.invite');
         Route::get('/members/{member}/profile-photo', [ErpController::class, 'showMemberProfilePhoto'])->name('members.profile-photo');

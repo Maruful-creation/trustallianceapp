@@ -23,6 +23,9 @@
                             <button class="btn btn-sm btn-primary btn-icon" title="Save user role and status" aria-label="Save user role and status"><span class="material-symbols-rounded" aria-hidden="true">save</span></button>
                             <small class="text-muted">Leave both password fields blank to keep the current password.</small>
                         </form>
+                        <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.users.permissions', $user) }}">
+                            <span class="material-symbols-rounded" aria-hidden="true">tune</span>Module access
+                        </a>
                     </td>
                     <td><span class="badge text-bg-{{ $user->status === 'active' ? 'success' : 'secondary' }}">{{ ucfirst($user->status) }}</span></td>
                     <td><small class="text-muted">{{ $user->created_at->format('d M Y') }}</small></td>

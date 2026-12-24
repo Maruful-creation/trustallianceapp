@@ -877,6 +877,35 @@ class ErpSmokeTest extends TestCase
             ->assertSee('Share threshold: Not met');
     }
 
+    public function test_super_admin_can_assign_login_specific_module_permissions(): void
+    {
+        $admin = User::factory()->create(['role' => 'Super Admin']);
+        $operator = User::factory()->create(['role' => 'Operator']);
+
+        $this->actingAs($admin)
+            ->post(route('admin.users.permissions.update', $operator), [
+                'permission_mode' => 'custom',
+                'permissions' => ['approvals', 'membership.applications'],
+                'post_permissions' => ['approvals', 'membership.applications'],
+            ])
+            ->assertRedirect(route('admin.users.permissions', $operator));
+
+        $this->assertDatabaseHas('user_module_permissions', [
+            'user_id' => $operator->id,
+            'module_key' => 'approvals',
+            'can_view' => 1,
+            'can_post' => 1,
+        ]);
+
+        $this->actingAs($operator)
+            ->get(route('approvals'))
+            ->assertOk();
+
+        $this->actingAs($operator)
+            ->get(route('dashboard'))
+            ->assertForbidden();
+    }
+
     public function test_only_super_admin_can_manage_governance_meetings(): void
     {
         $auditor = User::factory()->create(['role' => 'Auditor']);

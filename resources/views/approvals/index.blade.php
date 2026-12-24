@@ -35,7 +35,7 @@
                     <td>{{ $transaction->payment_reference }}</td>
                     <td class="text-nowrap">
                         <div class="approval-actions">
-                        @if(auth()->user()->role === 'Super Admin')
+                        @if($canApproveShares)
                             <button type="button" class="btn btn-sm btn-outline-primary btn-icon" data-bs-toggle="modal" data-bs-target="#editShare{{ $transaction->id }}" aria-label="Edit share request" title="Edit share request">
                                 <span class="material-symbols-rounded" aria-hidden="true">edit</span>
                             </button>
@@ -54,7 +54,7 @@
                                 <button class="btn btn-sm btn-success btn-icon" aria-label="Approve and post share purchase" title="Approve and post share purchase"><span class="material-symbols-rounded" aria-hidden="true">task_alt</span></button>
                             </form>
                         @endif
-                        @if(auth()->user()->role === 'Super Admin')
+                        @if($canApproveShares)
                             <button type="button" class="btn btn-sm btn-outline-danger btn-icon" data-bs-toggle="modal" data-bs-target="#rejectShare{{ $transaction->id }}" aria-label="Reject share request" title="Reject share request">
                                 <span class="material-symbols-rounded" aria-hidden="true">cancel</span>
                             </button>
@@ -70,7 +70,7 @@
     </div>
 </div>
 
-@if(auth()->user()->role === 'Super Admin')
+@if($canApproveShares)
     @foreach($shareRequests as $transaction)
         <div class="modal fade" id="editShare{{ $transaction->id }}" tabindex="-1" aria-hidden="true">
             <div class="modal-dialog">
@@ -148,7 +148,7 @@
                     <td>{{ $member->mobile }}</td>
                     <td>{{ $member->committed_share_quantity !== null ? number_format((float) $member->committed_share_quantity, 4) : '—' }}</td>
                     <td>
-                        @if(auth()->user()->role === 'Super Admin')
+                        @if($canApproveMembers)
                             <div class="approval-actions">
                                 @foreach(['nid' => ['badge', 'NID', 'nid_document_path'], 'profile' => ['person', 'Profile image', 'profile_image_path'], 'signature' => ['draw', 'Signature', 'signature_image_path']] as $document => $details)
                                     @if($member->{$details[2]})
@@ -167,7 +167,7 @@
                     </td>
                     <td>{{ $member->created_at->format('d M Y') }}</td>
                     <td class="text-nowrap">
-                        @if(auth()->user()->role === 'Super Admin')
+                        @if($canApproveMembers)
                             <div class="approval-actions">
                             <form method="POST" action="{{ route('approvals.members.approve', $member) }}" class="d-inline-flex m-0">
                                 @csrf

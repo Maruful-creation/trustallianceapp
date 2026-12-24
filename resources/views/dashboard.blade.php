@@ -56,6 +56,12 @@
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div><h3 class="mb-0">Executive Dashboard</h3><small class="text-muted">TRUST ALLIANCE operating overview</small></div>
 </div>
+@if(auth()->user()->role === 'Member')
+    <div class="alert alert-info mb-3">
+        <strong>Member view:</strong> This dashboard shows only your available governance voting activity and member information.
+    </div>
+@endif
+@if(isset($dashboardModuleAccess['dashboard']) && auth()->user()->role !== 'Member')
 <div class="row g-3">
     <div class="col-md-3"><div class="card metric-card h-100"><div class="card-body d-flex justify-content-between"><div><div class="text-muted">Registered Members</div><h2>{{ $members }}</h2></div><span class="material-symbols-rounded text-gold" style="font-size:38px">group</span></div></div></div>
     <div class="col-md-3"><div class="card metric-card h-100"><div class="card-body d-flex justify-content-between"><div><div class="text-muted">Active Members</div><h2>{{ $activeMembers }}</h2></div><span class="material-symbols-rounded text-gold" style="font-size:38px">verified_user</span></div></div></div>
@@ -138,6 +144,7 @@
         </div>
     </section>
 </div>
+@endif
 @php
     $activeMemberVotingResolutions = $memberVotingResolutions->filter(
         fn ($resolution) => $resolution->meeting->scheduled_at->lessThanOrEqualTo(now())

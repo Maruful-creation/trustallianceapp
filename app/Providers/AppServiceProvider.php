@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\Company;
+use App\Models\Member;
 use App\Models\User;
 use App\Support\CompanyContext;
 use App\Support\ModulePermissions;
@@ -47,8 +48,13 @@ class AppServiceProvider extends ServiceProvider
                 $moduleAccess = app(ModulePermissions::class)->forUser($user);
             }
 
+            $profileMember = $user?->role === 'Member'
+                ? Member::query()->where('user_id', $user->id)->first()
+                : null;
+
             $view->with([
                 'moduleAccess' => $moduleAccess,
+                'profileMember' => $profileMember,
                 'activeCompany' => $activeCompany,
                 'currency' => $activeCompany?->currency ?? 'BDT',
                 'availableCompanies' => $user?->role === 'Super Admin'

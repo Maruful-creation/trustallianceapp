@@ -79,6 +79,7 @@
         .topbar { position:sticky; top:0; z-index:1020; border-bottom:1px solid #dde5ef; background:rgba(255,255,255,.96); border-radius:.65rem; box-shadow:0 3px 14px rgba(23,59,115,.05); backdrop-filter:blur(10px); }
         .company-header-logo { width:36px; height:36px; object-fit:cover; border:1px solid #e4ebe6; border-radius:50%; }
         .profile-icon { display:flex; align-items:center; justify-content:center; width:2.5rem; height:2.5rem; border-radius:50%; color:var(--green); background:#eff6ff; font-size:1.75rem; }
+        .profile-photo { width:2.5rem;height:2.5rem;border:2px solid #dbeafe;border-radius:50%;object-fit:cover;background:#eff6ff; }
         .page-content { flex:1; }
         .app-footer { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.5rem 1rem; margin-top:2rem; padding:1rem .25rem .25rem; border-top:1px solid #dde5ef; color:#667085; font-size:.8rem; }
         .app-footer strong { color:var(--deep-green); }
@@ -384,7 +385,11 @@
                             </select>
                         </form>
                     @endif
-                    <span class="material-symbols-rounded profile-icon" aria-hidden="true">account_circle</span>
+                    @if($profileMember?->profile_image_path)
+                        <img class="profile-photo" src="{{ route('admin.members.profile-photo', $profileMember) }}" alt="{{ $profileMember->full_name }} profile photo">
+                    @else
+                        <span class="material-symbols-rounded profile-icon" aria-hidden="true">account_circle</span>
+                    @endif
                     <div class="text-end d-none d-sm-block">
                         <div class="fw-semibold" style="color:var(--deep-green)">{{ auth()->user()->name }}</div>
                     </div>

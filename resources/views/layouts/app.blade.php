@@ -228,6 +228,11 @@
             </div>
             <nav>
                 @if(auth()->user()->role === 'Member')
+                    @if(isset($moduleAccess['dashboard']))
+                        <a class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}" href="{{ route('dashboard') }}">
+                            <span class="material-symbols-rounded">dashboard</span><span>Dashboard</span>
+                        </a>
+                    @endif
                     <a class="nav-link {{ request()->routeIs('member.reports') ? 'active' : '' }}" href="{{ route('member.reports') }}">
                         <span class="material-symbols-rounded">assessment</span><span>Reports</span>
                     </a>

@@ -54,11 +54,45 @@
     }
 @endphp
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <div><h3 class="mb-0">Executive Dashboard</h3><small class="text-muted">TRUST ALLIANCE operating overview</small></div>
+    <div>
+        @if(auth()->user()->role === 'Member')
+            <h3 class="mb-0">{{ $currentMember?->full_name }} Dashboard</h3>
+            <small class="text-muted">{{ $currentMember?->member_code }} · Personal member overview</small>
+        @else
+            <h3 class="mb-0">Executive Dashboard</h3>
+            <small class="text-muted">TRUST ALLIANCE operating overview</small>
+        @endif
+    </div>
 </div>
 @if(auth()->user()->role === 'Member')
-    <div class="alert alert-info mb-3">
-        <strong>Member view:</strong> This dashboard shows only your available governance voting activity and member information.
+    <div class="row g-3 mb-3">
+        <div class="col-md-4">
+            <div class="card metric-card h-100">
+                <div class="card-body">
+                    <div class="text-muted">Today NAV Rate</div>
+                    <h3 class="mb-1">{{ $currentNav ? $currency . ' ' . number_format((float) $currentNav->nav_per_share, 4) : '—' }}</h3>
+                    <small class="text-muted">{{ $currentNav?->effective_date?->format('d M Y') ?? 'No approved NAV' }}</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card metric-card h-100">
+                <div class="card-body">
+                    <div class="text-muted">My Share Value</div>
+                    <h3 class="mb-1">{{ $currentNav ? $currency . ' ' . number_format($memberApprovedShares * (float) $currentNav->nav_per_share, 2) : '—' }}</h3>
+                    <small class="text-muted">{{ number_format($memberApprovedShares, 4) }} approved shares</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card metric-card h-100">
+                <div class="card-body">
+                    <div class="text-muted">My Total Investment</div>
+                    <h3 class="mb-1">{{ $currency }} {{ number_format($memberShareInvestment, 2) }}</h3>
+                    <small class="text-muted">Approved share purchases</small>
+                </div>
+            </div>
+        </div>
     </div>
 @endif
 @if(isset($dashboardModuleAccess['dashboard']) && auth()->user()->role !== 'Member')
@@ -151,15 +185,16 @@
     );
 @endphp
 @if($activeMemberVotingResolutions->isNotEmpty())
-    <details class="card shadow position-fixed" open style="right:1rem;bottom:1rem;z-index:1045;width:min(28rem, calc(100vw - 2rem));max-height:80vh">
+    <details class="card shadow-lg position-fixed member-voting-ballot" open style="right:1rem;bottom:1rem;z-index:1045;width:min(30rem, calc(100vw - 2rem));max-height:80vh;border-top:4px solid #2563eb">
         <summary class="card-header bg-white d-flex justify-content-between align-items-center gap-2" style="cursor:pointer">
-            <span class="fw-semibold">Member voting</span>
+            <span class="fw-semibold d-flex align-items-center gap-2"><span class="material-symbols-rounded text-primary">how_to_vote</span>Member voting ballot</span>
             <span class="badge text-bg-primary">{{ $activeMemberVotingResolutions->count() }} pending</span>
         </summary>
         <div class="p-3" style="max-height:68vh;overflow-y:auto">
             @foreach($activeMemberVotingResolutions as $resolution)
                 @php($eligibleVote = $resolution->voters->first())
                 <section class="border rounded p-3 mb-3">
+                    <small class="text-muted d-block mb-1">Voting deadline: {{ $resolution->closes_at->format('d M Y, h:i A') }}</small>
                     <h6 class="mb-1">Agenda</h6>
                     <p class="mb-2">{{ $resolution->meeting->agenda }}</p>
                     <div class="fw-semibold mb-3">{{ $resolution->title }}</div>

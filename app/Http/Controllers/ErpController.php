@@ -610,6 +610,28 @@ class ErpController extends Controller
     {
         $companyId = app(CompanyContext::class)->id();
         $dashboardModuleAccess = app(ModulePermissions::class)->forUser($request->user());
+        $currentMember = $request->user()->role === 'Member'
+            ? $this->memberForPortal($request)
+            : null;
+        $memberApprovedShares = 0.0;
+        $memberShareInvestment = 0.0;
+        if ($currentMember) {
+            $purchasedShares = (float) $currentMember->shareTransactions()
+                ->where('status', 'approved')
+                ->sum('quantity');
+            $receivedShares = (float) ShareTransfer::query()
+                ->where('status', 'approved')
+                ->where('to_member_id', $currentMember->id)
+                ->sum('quantity');
+            $transferredShares = (float) ShareTransfer::query()
+                ->where('status', 'approved')
+                ->where('from_member_id', $currentMember->id)
+                ->sum('quantity');
+            $memberApprovedShares = max(0, $purchasedShares + $receivedShares - $transferredShares);
+            $memberShareInvestment = (float) $currentMember->shareTransactions()
+                ->where('status', 'approved')
+                ->sum('gross_amount');
+        }
         $governanceController = app(GovernanceController::class);
         $memberVotingResolutions = $governanceController->pendingMemberVotes($request);
         $upcomingMemberVotes = $governanceController->upcomingMemberVotes($request);
@@ -719,7 +741,10 @@ class ErpController extends Controller
             'monthlyShareGrowth',
             'memberVotingResolutions',
             'nextMemberVotingAt',
-            'dashboardModuleAccess'
+            'dashboardModuleAccess',
+            'currentMember',
+            'memberApprovedShares',
+            'memberShareInvestment'
         ));
     }
 

@@ -228,9 +228,6 @@
             </div>
             <nav>
                 @if(auth()->user()->role === 'Member')
-                    <a class="nav-link {{ request()->routeIs('member.login-ids') ? 'active' : '' }}" href="{{ route('member.login-ids') }}">
-                        <span class="material-symbols-rounded">badge</span><span>Login IDs</span>
-                    </a>
                     <a class="nav-link {{ request()->routeIs('member.reports') ? 'active' : '' }}" href="{{ route('member.reports') }}">
                         <span class="material-symbols-rounded">assessment</span><span>Reports</span>
                     </a>

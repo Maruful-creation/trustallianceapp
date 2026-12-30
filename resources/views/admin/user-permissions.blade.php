@@ -96,7 +96,7 @@
     <span class="visually-hidden">Submenu</span>
     <div class="permissions-heading">
         <h3>Available Permissions</h3>
-        <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.users') }}" title="Back to users">
+        <a class="btn btn-sm btn-outline-primary btn-icon" href="{{ route('admin.users') }}" title="Back to users" aria-label="Back to users">
             <span class="material-symbols-rounded" aria-hidden="true">arrow_back</span>
         </a>
     </div>

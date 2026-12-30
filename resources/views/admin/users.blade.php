@@ -4,7 +4,7 @@
     .user-list-card { border:0; border-radius:.65rem; box-shadow:0 3px 14px rgba(23,59,115,.08); }
     .user-list-header { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:1.25rem 1.35rem; }
     .user-list-header h3 { margin:0; color:#1e293b; font-size:1.25rem; font-weight:700; }
-    .create-user-btn { border:0; border-radius:.55rem; background:#bff8ef; color:#198754; font-weight:700; padding:.65rem 1rem; }
+    .create-user-btn { width:42px; height:42px; border:0; border-radius:.55rem; background:#bff8ef; color:#198754; padding:.5rem; }
     .create-user-btn:hover { background:#a9f1e5; color:#146c43; }
     .create-user-btn .material-symbols-rounded { font-size:1.35rem; }
     .user-search { max-width:260px; }
@@ -28,7 +28,7 @@
     @media (max-width:767px) {
         .user-list-header { align-items:flex-start; flex-direction:column; }
         .user-search { max-width:none; width:100%; }
-        .create-user-btn { width:100%; }
+        .create-user-btn { width:42px; }
     }
 </style>
 
@@ -39,9 +39,8 @@
             <form method="GET" action="{{ route('admin.users') }}" class="user-search d-none d-md-block">
                 <input type="search" name="search" class="form-control form-control-sm" value="{{ $search }}" placeholder="Search users" aria-label="Search users">
             </form>
-            <button type="button" class="btn create-user-btn d-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#createUserModal">
+            <button type="button" class="btn create-user-btn d-flex align-items-center justify-content-center" data-bs-toggle="modal" data-bs-target="#createUserModal" title="Create New" aria-label="Create New">
                 <span class="material-symbols-rounded" aria-hidden="true">add</span>
-                Create New
             </button>
         </div>
     </div>
@@ -180,8 +179,8 @@
                     <div><label class="form-label" for="create-password-confirmation">Confirm Password</label><input type="password" class="form-control" id="create-password-confirmation" name="password_confirmation" minlength="12" autocomplete="new-password" required></div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary">Create User</button>
+                    <button type="button" class="btn btn-light btn-icon" data-bs-dismiss="modal" title="Cancel" aria-label="Cancel"><span class="material-symbols-rounded" aria-hidden="true">close</span></button>
+                    <button type="submit" class="btn btn-primary btn-icon" title="Create User" aria-label="Create User"><span class="material-symbols-rounded" aria-hidden="true">person_add</span></button>
                 </div>
             </form>
         </div>
@@ -207,8 +206,8 @@
                     <div><label class="form-label" for="password-confirmation-{{ $user->id }}">Confirm New Password</label><input type="password" class="form-control" id="password-confirmation-{{ $user->id }}" name="password_confirmation" minlength="12" autocomplete="new-password" placeholder="Repeat new password"></div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                    <button type="button" class="btn btn-light btn-icon" data-bs-dismiss="modal" title="Cancel" aria-label="Cancel"><span class="material-symbols-rounded" aria-hidden="true">close</span></button>
+                    <button type="submit" class="btn btn-primary btn-icon" title="Save Changes" aria-label="Save Changes"><span class="material-symbols-rounded" aria-hidden="true">save</span></button>
                 </div>
             </form>
         </div>

@@ -30,6 +30,7 @@ class ModulePermissions
                 $expanded[] = self::SUBMODULE_ALIASES[$key];
             }
         }
+
         return array_fill_keys(array_values(array_unique($expanded)), true);
     }
 
@@ -40,26 +41,13 @@ class ModulePermissions
                 ...array_keys(config('erp_modules', [])),
                 ...array_keys(config('erp_submodules', [])),
             ]);
+
             return $this->expandKeys($keys);
         }
 
-        $hasOverrides = DB::table('user_module_permissions')
-            ->where('user_id', $user->id)
-            ->exists();
-
-        if ($hasOverrides) {
-            return $this->expandKeys(
-                DB::table('user_module_permissions')
-                    ->where('user_id', $user->id)
-                    ->where('can_view', true)
-                    ->pluck('module_key')
-                    ->all()
-            );
-        }
-
         return $this->expandKeys(
-            DB::table('role_module_permissions')
-                ->where('role', $user->role)
+            DB::table('user_module_permissions')
+                ->where('user_id', $user->id)
                 ->where('can_view', true)
                 ->pluck('module_key')
                 ->all()
@@ -79,27 +67,9 @@ class ModulePermissions
             }
         }
 
-        $override = DB::table('user_module_permissions')
+        return DB::table('user_module_permissions')
             ->where('user_id', $user->id)
             ->whereIn('module_key', $permissionKeys)
-            ->orderByRaw('CASE WHEN module_key = ? THEN 0 ELSE 1 END', [$moduleKey])
-            ->first();
-
-        if ($override) {
-            return (bool) $override->can_view;
-        }
-
-        $hasAnyOverride = DB::table('user_module_permissions')
-            ->where('user_id', $user->id)
-            ->exists();
-
-        if ($hasAnyOverride) {
-            return false;
-        }
-
-        return DB::table('role_module_permissions')
-            ->where('role', $user->role)
-            ->where('module_key', $moduleKey)
             ->where('can_view', true)
             ->exists();
     }
@@ -110,26 +80,16 @@ class ModulePermissions
             return true;
         }
 
-        $override = DB::table('user_module_permissions')
-            ->where('user_id', $user->id)
-            ->where('module_key', $moduleKey)
-            ->first();
-
-        if ($override) {
-            return (bool) $override->can_post;
+        $permissionKeys = [$moduleKey];
+        foreach (self::SUBMODULE_ALIASES as $submoduleKey => $canonicalKey) {
+            if ($canonicalKey === $moduleKey) {
+                $permissionKeys[] = $submoduleKey;
+            }
         }
 
-        $hasAnyOverride = DB::table('user_module_permissions')
+        return DB::table('user_module_permissions')
             ->where('user_id', $user->id)
-            ->exists();
-
-        if ($hasAnyOverride) {
-            return false;
-        }
-
-        return DB::table('role_module_permissions')
-            ->where('role', $user->role)
-            ->where('module_key', $moduleKey)
+            ->whereIn('module_key', $permissionKeys)
             ->where('can_post', true)
             ->exists();
     }

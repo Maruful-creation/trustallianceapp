@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Member;
 use App\Support\CompanyContext;
+use App\Support\ModulePermissions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -14,7 +15,7 @@ class ReportController extends Controller
 {
     public function memberReports(Request $request): View
     {
-        abort_unless($request->user()->role === 'Member', 403);
+        abort_unless($request->user()->role === 'User', 403);
 
         return $this->memberLedger($request);
     }
@@ -42,6 +43,13 @@ class ReportController extends Controller
                 'COALESCE(transactions.approved_at, transactions.created_at) >= ? AND COALESCE(transactions.approved_at, transactions.created_at) < ?',
                 [$fromDateTime, $toDateTime]
             );
+        if ($request->user()->role !== 'Super Admin') {
+            $query->where(function ($ownership) use ($request): void {
+                $ownership->where('transactions.created_by', $request->user()->id)
+                    ->orWhere('members.user_id', $request->user()->id)
+                    ->orWhere('members.created_by', $request->user()->id);
+            });
+        }
         if ($search !== '') {
             $query->where(function ($memberQuery) use ($search): void {
                 $memberQuery->where('members.full_name', 'like', '%' . $search . '%')
@@ -83,26 +91,22 @@ class ReportController extends Controller
             'memberCount' => (int) $summary->member_count,
             'shareQuantity' => (float) $summary->share_quantity,
             'collectedAmount' => (float) $summary->collected_amount,
-            'canViewSharePurchases' => $request->user()->role === 'Super Admin' || DB::table('role_module_permissions')
-                ->where('role', $request->user()->role)
-                ->where('module_key', 'shares')
-                ->where('can_view', true)
-                ->exists(),
+            'canViewSharePurchases' => app(ModulePermissions::class)->hasView($request->user(), 'shares'),
         ]);
     }
 
     public function memberLedger(Request $request): View
     {
         $companyId = app(CompanyContext::class)->id();
-        $currentMember = $request->user()->role === 'Member'
+        $currentMember = $request->user()->role === 'User'
             ? $request->attributes->get('memberPortalMember')
             : null;
-        if ($request->user()->role === 'Member' && !($currentMember instanceof Member)) {
+        if ($request->user()->role === 'User' && !($currentMember instanceof Member)) {
             $members = Member::query()
                 ->where('user_id', $request->user()->id)
                 ->where('company_id', $companyId)
                 ->get();
-            abort_unless($members->count() === 1, 403, 'Your account is not linked to exactly one member record.');
+            abort_unless($members->count() <= 1, 403, 'Your account is linked to multiple member records.');
             $currentMember = $members->first();
         }
         $filters = $request->validate([
@@ -118,6 +122,17 @@ class ReportController extends Controller
             ->where('company_id', $companyId);
         if ($currentMember !== null) {
             $membersQuery->where('id', $currentMember->id);
+        } elseif ($request->user()->role !== 'Super Admin') {
+            $membersQuery->where(function ($query) use ($request): void {
+                $query->where('members.user_id', $request->user()->id)
+                    ->orWhere('members.created_by', $request->user()->id)
+                    ->orWhereExists(function ($transactions) use ($request): void {
+                        $transactions->selectRaw('1')
+                            ->from('share_transactions')
+                            ->whereColumn('share_transactions.member_id', 'members.id')
+                            ->where('share_transactions.created_by', $request->user()->id);
+                    });
+            });
         }
         $members = $membersQuery
             ->orderBy('member_code')
@@ -138,6 +153,9 @@ class ReportController extends Controller
                 ->where('company_id', $companyId)
                 ->where('member_id', $member->id)
                 ->where('status', 'approved');
+            if ($currentMember === null && $request->user()->role !== 'Super Admin') {
+                $purchases->where('created_by', $request->user()->id);
+            }
             $openingPurchases = (clone $purchases)
                 ->whereRaw('COALESCE(approved_at, created_at) < ?', [$fromDateTime])
                 ->sum('quantity');
@@ -157,6 +175,10 @@ class ReportController extends Controller
                 ->where('company_id', $companyId)
                 ->where('from_member_id', $member->id)
                 ->where('status', 'approved');
+            if ($currentMember === null && $request->user()->role !== 'Super Admin') {
+                $incomingTransfers->where('created_by', $request->user()->id);
+                $outgoingTransfers->where('created_by', $request->user()->id);
+            }
             $openingTransfersIn = (clone $incomingTransfers)
                 ->whereRaw('COALESCE(reviewed_at, created_at) < ?', [$fromDateTime])
                 ->sum('quantity');
@@ -169,6 +191,10 @@ class ReportController extends Controller
                 ->where('counterpart.company_id', $companyId)
                 ->where('transfers.to_member_id', $member->id)
                 ->where('transfers.status', 'approved')
+                ->when(
+                    $currentMember === null && $request->user()->role !== 'Super Admin',
+                    fn ($query) => $query->where('transfers.created_by', $request->user()->id)
+                )
                 ->whereRaw(
                     'COALESCE(transfers.reviewed_at, transfers.created_at) >= ? AND COALESCE(transfers.reviewed_at, transfers.created_at) < ?',
                     [$fromDateTime, $toDateTime]
@@ -181,6 +207,10 @@ class ReportController extends Controller
                 ->where('counterpart.company_id', $companyId)
                 ->where('transfers.from_member_id', $member->id)
                 ->where('transfers.status', 'approved')
+                ->when(
+                    $currentMember === null && $request->user()->role !== 'Super Admin',
+                    fn ($query) => $query->where('transfers.created_by', $request->user()->id)
+                )
                 ->whereRaw(
                     'COALESCE(transfers.reviewed_at, transfers.created_at) >= ? AND COALESCE(transfers.reviewed_at, transfers.created_at) < ?',
                     [$fromDateTime, $toDateTime]
@@ -244,6 +274,7 @@ class ReportController extends Controller
         return view('reports.member-ledger', [
             'members' => $members,
             'member' => $member,
+            'profileMember' => $currentMember,
             'from' => $from,
             'to' => $to,
             'entries' => $entries,

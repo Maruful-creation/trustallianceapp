@@ -48,7 +48,7 @@ class AppServiceProvider extends ServiceProvider
                 $moduleAccess = app(ModulePermissions::class)->forUser($user);
             }
 
-            $profileMember = $user?->role === 'Member'
+            $profileMember = $user?->role === 'User'
                 ? Member::query()->where('user_id', $user->id)->first()
                 : null;
 

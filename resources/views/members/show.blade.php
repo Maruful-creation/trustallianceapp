@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('content')
 <div class="member-cv-toolbar d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-    @if(auth()->user()->role === 'Member')
+    @if(auth()->user()->role === 'User')
         <a class="btn btn-outline-secondary" href="{{ route('member.status') }}">
             <span class="material-symbols-rounded" aria-hidden="true">arrow_back</span>Status
         </a>
@@ -26,7 +26,7 @@
     <header class="member-cv-header">
         <div class="member-cv-avatar">
             @if((auth()->user()->role === 'Super Admin'
-                || (auth()->user()->role === 'Member' && (int) $member->user_id === (int) auth()->id())) && $member->profile_image_path)
+                || (auth()->user()->role === 'User' && (int) $member->user_id === (int) auth()->id())) && $member->profile_image_path)
                 <img src="{{ route('admin.members.profile-photo', $member) }}" alt="{{ $member->full_name }} profile photo">
             @else
                 <span>{{ collect(explode(' ', trim($member->full_name)))->filter()->take(2)->map(fn ($part) => mb_substr($part, 0, 1))->implode('') }}</span>

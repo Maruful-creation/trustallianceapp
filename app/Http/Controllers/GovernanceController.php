@@ -23,7 +23,7 @@ class GovernanceController extends Controller
     public function pendingMemberVotes(Request $request): Collection
     {
         $user = $request->user();
-        if ($user->role !== 'Member') {
+        if ($user->role !== 'User') {
             return collect();
         }
 
@@ -34,7 +34,7 @@ class GovernanceController extends Controller
     public function upcomingMemberVotes(Request $request): Collection
     {
         $user = $request->user();
-        if ($user->role !== 'Member') {
+        if ($user->role !== 'User') {
             return collect();
         }
 
@@ -45,11 +45,11 @@ class GovernanceController extends Controller
     public function index(Request $request): View
     {
         $user = $request->user();
-        $currentMember = $user->role === 'Member'
+        $currentMember = $user->role === 'User'
             ? Member::query()
                 ->where('user_id', $user->id)
                 ->where('status', 'active')
-                ->whereHas('user', fn ($query) => $query->where('role', 'Member')->where('status', 'active'))
+                ->whereHas('user', fn ($query) => $query->where('role', 'User')->where('status', 'active'))
                 ->first()
             : null;
 
@@ -147,7 +147,7 @@ class GovernanceController extends Controller
             $members = Member::query()
                 ->where('status', 'active')
                 ->whereNotNull('user_id')
-                ->whereHas('user', fn ($query) => $query->where('role', 'Member')->where('status', 'active'))
+                ->whereHas('user', fn ($query) => $query->where('role', 'User')->where('status', 'active'))
                 ->get();
             if ($members->isEmpty()) {
                 throw ValidationException::withMessages([
@@ -190,11 +190,11 @@ class GovernanceController extends Controller
 
     public function storeVote(Request $request, GovernanceResolution $resolution): RedirectResponse
     {
-        abort_unless($request->user()->role === 'Member', 403);
+        abort_unless($request->user()->role === 'User', 403);
         $members = Member::query()
             ->where('user_id', $request->user()->id)
             ->where('status', 'active')
-            ->whereHas('user', fn ($query) => $query->where('role', 'Member')->where('status', 'active'))
+            ->whereHas('user', fn ($query) => $query->where('role', 'User')->where('status', 'active'))
             ->get();
         abort_unless($members->count() === 1, 403, 'An active member record must be linked to your account.');
         $member = $members->first();
@@ -335,7 +335,7 @@ class GovernanceController extends Controller
         return Member::query()
             ->where('user_id', $user->id)
             ->where('status', 'active')
-            ->whereHas('user', fn ($query) => $query->where('role', 'Member')->where('status', 'active'))
+            ->whereHas('user', fn ($query) => $query->where('role', 'User')->where('status', 'active'))
             ->first();
     }
 

@@ -61,6 +61,7 @@ class BankController extends Controller
                 ->where('lines.company_id', $companyId)
                 ->where('entries.company_id', $companyId)
                 ->where('accounts.company_id', $companyId)
+                ->when($request->user()->role !== 'Super Admin', fn ($query) => $query->where('entries.created_by', $request->user()->id))
                 ->where('entries.status', 'posted')
                 ->whereIn('lines.account_id', $accountIds)
                 ->whereDate('entries.transaction_date', '>=', $from)
@@ -243,6 +244,10 @@ class BankController extends Controller
             ->join('journal_entries as entries', 'entries.id', '=', 'lines.journal_entry_id')
             ->where('lines.company_id', $companyId)
             ->where('entries.company_id', $companyId)
+            ->when(
+                auth()->user()?->role !== 'Super Admin',
+                fn ($query) => $query->where('entries.created_by', auth()->id())
+            )
             ->where('entries.status', 'posted')
             ->whereIn('lines.account_id', $accountIds);
         if ($beforeDate) {

@@ -23,12 +23,23 @@ Route::post('/reset-password', [PasswordSetupController::class, 'update'])->name
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
 Route::middleware(['auth', 'company.context'])->group(function () {
+    Route::view('/no-access', 'auth.no-access')->name('no-access');
     Route::middleware('member.portal')->group(function () {
-        Route::get('/member/login-ids', [ErpController::class, 'memberLoginIds'])->name('member.login-ids');
-        Route::get('/member/activity', [ErpController::class, 'memberActivity'])->name('member.activity');
-        Route::get('/member/status', [ErpController::class, 'memberStatus'])->name('member.status');
-        Route::get('/member/profile', [ErpController::class, 'memberProfile'])->name('member.profile');
-        Route::get('/member/reports', [ReportController::class, 'memberReports'])->name('member.reports');
+        Route::get('/member/login-ids', [ErpController::class, 'memberLoginIds'])
+            ->middleware('module.access:dashboard')
+            ->name('member.login-ids');
+        Route::get('/member/activity', [ErpController::class, 'memberActivity'])
+            ->middleware('module.access:shares')
+            ->name('member.activity');
+        Route::get('/member/status', [ErpController::class, 'memberStatus'])
+            ->middleware('module.access:status')
+            ->name('member.status');
+        Route::get('/member/profile', [ErpController::class, 'memberProfile'])
+            ->middleware('module.access:members')
+            ->name('member.profile');
+        Route::get('/member/reports', [ReportController::class, 'memberReports'])
+            ->middleware('module.access:reports')
+            ->name('member.reports');
     });
     Route::get('/members/{member}/nominees/{nominee}/photo', [ErpController::class, 'showNomineePhoto'])
         ->name('members.nominees.photo');
@@ -158,8 +169,6 @@ Route::middleware(['auth', 'company.context'])->group(function () {
         Route::get('/members/{member}/profile-photo', [ErpController::class, 'showMemberProfilePhoto'])->name('members.profile-photo');
         Route::get('/members/{member}/documents/{document}', [ErpController::class, 'downloadMemberDocument'])->name('members.documents.download');
         Route::get('/members/{member}/nominees/{nominee}/documents/{document}', [ErpController::class, 'downloadNomineeDocument'])->name('nominees.documents.download');
-        Route::get('/role-permissions', [AdminController::class, 'rolePermissions'])->name('role-permissions');
-        Route::post('/role-permissions', [AdminController::class, 'updateRolePermissions'])->name('role-permissions.update');
         Route::get('/modules', [AdminController::class, 'modules'])->name('modules');
         Route::post('/modules/{module}', [AdminController::class, 'updateModule'])->name('modules.update');
         Route::get('/settings', [AdminController::class, 'settings'])->name('settings');

@@ -307,6 +307,7 @@ class AccountingController extends Controller
             ->join('journal_entries as entries', 'entries.id', '=', 'lines.journal_entry_id')
             ->where('lines.company_id', $companyId)
             ->where('entries.company_id', $companyId)
+            ->when($request->user()->role !== 'Super Admin', fn ($query) => $query->where('entries.created_by', $request->user()->id))
             ->where('entries.status', 'posted')
             ->whereDate('entries.transaction_date', '<=', $to)
             ->select('lines.account_id')
@@ -319,6 +320,7 @@ class AccountingController extends Controller
             ->join('journal_entries as entries', 'entries.id', '=', 'lines.journal_entry_id')
             ->where('lines.company_id', $companyId)
             ->where('entries.company_id', $companyId)
+            ->when($request->user()->role !== 'Super Admin', fn ($query) => $query->where('entries.created_by', $request->user()->id))
             ->where('entries.status', 'posted')
             ->whereDate('entries.transaction_date', '>=', $from)
             ->whereDate('entries.transaction_date', '<=', $to)
@@ -360,6 +362,7 @@ class AccountingController extends Controller
             ->join('journal_entries as entries', 'entries.id', '=', 'lines.journal_entry_id')
             ->where('lines.company_id', $companyId)
             ->where('entries.company_id', $companyId)
+            ->when($request->user()->role !== 'Super Admin', fn ($query) => $query->where('entries.created_by', $request->user()->id))
             ->where('entries.status', 'posted')
             ->whereDate('entries.transaction_date', '>=', $yearStart)
             ->whereDate('entries.transaction_date', '<=', $to)
@@ -430,6 +433,7 @@ class AccountingController extends Controller
             ->join('journal_entries as entries', 'entries.id', '=', 'lines.journal_entry_id')
             ->where('lines.company_id', $companyId)
             ->where('entries.company_id', $companyId)
+            ->when($request->user()->role !== 'Super Admin', fn ($query) => $query->where('entries.created_by', $request->user()->id))
             ->where('entries.status', 'posted')
             ->whereDate('entries.transaction_date', '<=', $to)
             ->select('lines.account_id')
@@ -450,6 +454,7 @@ class AccountingController extends Controller
             ->join('journal_entries as entries', 'entries.id', '=', 'lines.journal_entry_id')
             ->where('lines.company_id', $companyId)
             ->where('entries.company_id', $companyId)
+            ->when($request->user()->role !== 'Super Admin', fn ($query) => $query->where('entries.created_by', $request->user()->id))
             ->where('entries.status', 'posted')
             ->whereDate('entries.transaction_date', '>=', $from)
             ->whereDate('entries.transaction_date', '<=', $to)
@@ -470,6 +475,7 @@ class AccountingController extends Controller
             ->join('journal_entries as entries', 'entries.id', '=', 'lines.journal_entry_id')
             ->where('lines.company_id', $companyId)
             ->where('entries.company_id', $companyId)
+            ->when($request->user()->role !== 'Super Admin', fn ($query) => $query->where('entries.created_by', $request->user()->id))
             ->where('entries.status', 'posted')
             ->whereDate('entries.transaction_date', '>=', $yearStart)
             ->whereDate('entries.transaction_date', '<=', $to)
@@ -533,6 +539,7 @@ class AccountingController extends Controller
                     ->join('journal_entries as entries', 'entries.id', '=', 'lines.journal_entry_id')
                     ->where('lines.company_id', $companyId)
                     ->where('entries.company_id', $companyId)
+                    ->when($request->user()->role !== 'Super Admin', fn ($query) => $query->where('entries.created_by', $request->user()->id))
                     ->where('entries.status', 'posted')
                     ->where('lines.account_id', $account->id)
                     ->whereDate('entries.transaction_date', '<', $from)
@@ -545,6 +552,7 @@ class AccountingController extends Controller
                 ->join('journal_entries as entries', 'entries.id', '=', 'lines.journal_entry_id')
                 ->where('lines.company_id', $companyId)
                 ->where('entries.company_id', $companyId)
+                ->when($request->user()->role !== 'Super Admin', fn ($query) => $query->where('entries.created_by', $request->user()->id))
                 ->where('entries.status', 'posted')
                 ->whereIn('lines.account_id', $cashAccountIds)
                 ->whereDate('entries.transaction_date', '>=', $from)
@@ -592,6 +600,7 @@ class AccountingController extends Controller
 
         $postedVoucherCount = DB::table('journal_entries')
             ->where('company_id', $companyId)
+            ->when($request->user()->role !== 'Super Admin', fn ($query) => $query->where('created_by', $request->user()->id))
             ->where('status', 'posted')
             ->whereDate('transaction_date', '>=', $from)
             ->whereDate('transaction_date', '<=', $to)
@@ -614,6 +623,7 @@ class AccountingController extends Controller
                 ->join('journal_entries as entries', 'entries.id', '=', 'lines.journal_entry_id')
                 ->where('lines.company_id', $companyId)
                 ->where('entries.company_id', $companyId)
+                ->when($request->user()->role !== 'Super Admin', fn ($query) => $query->where('entries.created_by', $request->user()->id))
                 ->where('entries.status', 'posted')
                 ->whereDate('entries.transaction_date', '>=', $from)
                 ->whereDate('entries.transaction_date', '<=', $to)
@@ -650,11 +660,7 @@ class AccountingController extends Controller
 
     private function canPostVouchers(User $user): bool
     {
-        return $user->role === 'Super Admin' || DB::table('role_module_permissions')
-            ->where('role', $user->role)
-            ->where('module_key', 'vouchers')
-            ->where('can_post', true)
-            ->exists();
+        return app(\App\Support\ModulePermissions::class)->canPost($user, 'vouchers');
     }
 
     private function authorizeVoucherPosting(Request $request): void

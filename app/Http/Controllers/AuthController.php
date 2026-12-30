@@ -50,23 +50,23 @@ class AuthController extends Controller
             return '/dashboard';
         }
 
-        if ($user->role === 'Member') {
+        if ($user->role === 'User') {
             $allowedModules = array_keys(app(ModulePermissions::class)->forUser($user));
-            $memberPaths = [
-                'reports' => '/member/reports',
-                'status' => '/member/status',
-                'members' => '/member/profile',
-                'dashboard' => '/dashboard',
-                'governance' => '/modules/governance',
-            ];
-
-            foreach ($memberPaths as $module => $path) {
-                if (in_array($module, $allowedModules, true)) {
-                    return $path;
+            $hasLinkedMember = \App\Models\Member::query()
+                ->where('user_id', $user->id)
+                ->exists();
+            if ($hasLinkedMember) {
+                $memberPaths = [
+                    'reports' => '/member/reports',
+                    'status' => '/member/status',
+                    'members' => '/member/profile',
+                ];
+                foreach ($memberPaths as $module => $path) {
+                    if (in_array($module, $allowedModules, true)) {
+                        return $path;
+                    }
                 }
             }
-
-            return '/login';
         }
 
         $paths = [
@@ -98,6 +98,6 @@ class AuthController extends Controller
             }
         }
 
-        return '/login';
+        return '/no-access';
     }
 }

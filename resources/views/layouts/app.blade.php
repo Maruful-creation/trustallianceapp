@@ -310,20 +310,20 @@
                 ><span class="material-symbols-rounded" aria-hidden="true">chevron_left</span></button>
             </div>
             <nav>
-                @if(auth()->user()->role === 'Member')
+                @if($profileMember)
                     @if(isset($moduleAccess['reports']))
                         <a class="nav-link {{ request()->routeIs('member.reports') ? 'active' : '' }}" href="{{ route('member.reports') }}">
-                            <span class="material-symbols-rounded">assessment</span><span>Reports</span>
+                            <span class="material-symbols-rounded">assessment</span><span>My Reports</span>
                         </a>
                     @endif
                     @if(isset($moduleAccess['members']) || isset($moduleAccess['shares']) || isset($moduleAccess['status']))
                         <a class="nav-link {{ request()->routeIs('member.activity') ? 'active' : '' }}" href="{{ route('member.activity') }}">
-                            <span class="material-symbols-rounded">history</span><span>Activity</span>
+                            <span class="material-symbols-rounded">history</span><span>My Activity</span>
                         </a>
                     @endif
                     @if(isset($moduleAccess['status']))
                         <a class="nav-link {{ request()->routeIs('member.status') ? 'active' : '' }}" href="{{ route('member.status') }}">
-                            <span class="material-symbols-rounded">event_available</span><span>Status</span>
+                            <span class="material-symbols-rounded">event_available</span><span>My Status</span>
                         </a>
                     @endif
                     @if(isset($moduleAccess['members']) || isset($moduleAccess['applications']))
@@ -332,7 +332,7 @@
                         </a>
                     @endif
                 @endif
-                @if(auth()->user()->role !== 'Member' && isset($moduleAccess['dashboard']))
+                @if(isset($moduleAccess['dashboard']))
                     <a class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}" href="{{ route('dashboard') }}">
                         <span class="material-symbols-rounded">dashboard</span><span>Dashboard</span>
                     </a>
@@ -437,7 +437,6 @@
                         @endif
                         <a class="nav-link {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}" href="{{ route('admin.dashboard') }}"><span class="material-symbols-rounded">tune</span><span>Control Center</span></a>
                         <a class="nav-link {{ request()->routeIs('admin.users') ? 'active' : '' }}" href="{{ route('admin.users') }}"><span class="material-symbols-rounded">manage_accounts</span><span>Users & Roles</span></a>
-                        <a class="nav-link {{ request()->routeIs('admin.role-permissions') ? 'active' : '' }}" href="{{ route('admin.role-permissions') }}"><span class="material-symbols-rounded">lock_person</span><span>Role Permissions</span></a>
                         <a class="nav-link {{ request()->routeIs('admin.modules') ? 'active' : '' }}" href="{{ route('admin.modules') }}"><span class="material-symbols-rounded">widgets</span><span>Module Control</span></a>
                         <a class="nav-link {{ request()->routeIs('admin.settings') ? 'active' : '' }}" href="{{ route('admin.settings') }}"><span class="material-symbols-rounded">settings</span><span>Company Settings</span></a>
                         <a class="nav-link {{ request()->routeIs('admin.audit') ? 'active' : '' }}" href="{{ route('admin.audit') }}"><span class="material-symbols-rounded">history</span><span>Audit Trail</span></a>

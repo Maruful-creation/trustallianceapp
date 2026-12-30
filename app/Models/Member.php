@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 class Member extends Model
@@ -15,7 +16,7 @@ class Member extends Model
     use BelongsToCompany;
 
     protected $fillable = [
-        'company_id', 'member_code', 'user_id', 'full_name', 'father_name', 'mother_name',
+        'company_id', 'member_code', 'user_id', 'created_by', 'full_name', 'father_name', 'mother_name',
         'date_of_birth', 'mobile', 'email', 'profession', 'status',
         'reviewed_by', 'reviewed_at', 'review_notes', 'committed_share_quantity',
         'nid_document_path', 'profile_image_path', 'signature_image_path',
@@ -39,13 +40,14 @@ class Member extends Model
 
         $period = $date ?? now();
         $prefix = 'ME-TA-Y' . $period->format('y') . '-M' . $period->format('m') . '-';
-        $sequences = static::withoutGlobalScope('company')
+        $lastMemberCode = DB::table('members')
             ->where('company_id', $companyId)
             ->where('member_code', 'like', $prefix . '%')
             ->lockForUpdate()
-            ->pluck('member_code')
-            ->map(static fn (string $memberCode): int => (int) substr($memberCode, strlen($prefix)));
-        $nextSequence = ($sequences->max() ?? 0) + 1;
+            ->max('member_code');
+        $nextSequence = $lastMemberCode === null
+            ? 1
+            : ((int) substr($lastMemberCode, strlen($prefix))) + 1;
 
         return $prefix . str_pad((string) $nextSequence, 4, '0', STR_PAD_LEFT);
     }

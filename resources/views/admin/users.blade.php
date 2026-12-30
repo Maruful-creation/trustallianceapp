@@ -1,10 +1,10 @@
 @extends('layouts.app')
 @section('content')
-<h3 class="mb-3">Users & Roles</h3>
+<h3 class="mb-3">Users & Access</h3>
 <div class="card">
     <div class="table-responsive">
         <table class="table table-hover mb-0 align-middle">
-            <thead><tr><th>User</th><th>Email</th><th>Role</th><th>Status</th><th>Action</th></tr></thead>
+            <thead><tr><th>User</th><th>Email</th><th>Account Type / Status</th><th>Action</th></tr></thead>
             <tbody>
             @foreach($users as $user)
                 <tr>
@@ -12,7 +12,7 @@
                     <td>
                         <form method="POST" action="{{ route('admin.users.update', $user) }}" class="d-flex flex-wrap align-items-center gap-2">@csrf
                             <select name="role" class="form-select form-select-sm" style="max-width:210px">
-                                @foreach($roles as $role)<option value="{{ $role }}" @selected($user->role === $role)>{{ $role }}</option>@endforeach
+                                @foreach(['Super Admin', 'User'] as $role)<option value="{{ $role }}" @selected($user->role === $role)>{{ $role }}</option>@endforeach
                             </select>
                             <select name="status" class="form-select form-select-sm" style="max-width:120px">
                                 <option value="active" @selected($user->status === 'active')>Active</option>
@@ -20,15 +20,20 @@
                             </select>
                             <input type="password" name="password" class="form-control form-control-sm" style="width:190px" minlength="12" autocomplete="new-password" placeholder="New password" aria-label="New password for {{ $user->name }}">
                             <input type="password" name="password_confirmation" class="form-control form-control-sm" style="width:190px" minlength="12" autocomplete="new-password" placeholder="Confirm password" aria-label="Confirm new password for {{ $user->name }}">
-                            <button class="btn btn-sm btn-primary btn-icon" title="Save user role and status" aria-label="Save user role and status"><span class="material-symbols-rounded" aria-hidden="true">save</span></button>
+                            <button class="btn btn-sm btn-primary btn-icon" title="Save account type and status" aria-label="Save account type and status"><span class="material-symbols-rounded" aria-hidden="true">save</span></button>
                             <small class="text-muted">Leave both password fields blank to keep the current password.</small>
                         </form>
-                        <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.users.permissions', $user) }}">
-                            <span class="material-symbols-rounded" aria-hidden="true">tune</span>Module access
-                        </a>
                     </td>
-                    <td><span class="badge text-bg-{{ $user->status === 'active' ? 'success' : 'secondary' }}">{{ ucfirst($user->status) }}</span></td>
-                    <td><small class="text-muted">{{ $user->created_at->format('d M Y') }}</small></td>
+                    <td>
+                        <span class="badge text-bg-primary">{{ $user->role }}</span>
+                        <span class="badge text-bg-{{ $user->status === 'active' ? 'success' : 'secondary' }}">{{ ucfirst($user->status) }}</span>
+                        @if($user->role === 'User')
+                            <a class="btn btn-sm btn-outline-primary ms-2" href="{{ route('admin.users.permissions', $user) }}">
+                                <span class="material-symbols-rounded" aria-hidden="true">tune</span>Permissions
+                            </a>
+                        @endif
+                        <small class="d-block text-muted mt-1">{{ $user->created_at->format('d M Y') }}</small>
+                    </td>
                 </tr>
             @endforeach
             </tbody>

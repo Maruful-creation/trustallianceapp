@@ -51,7 +51,6 @@ class AdminController extends Controller
         return view('admin.users', [
             'users' => User::where('company_id', app(CompanyContext::class)->id())->latest()->paginate(20),
             'members' => Member::with('user')->latest()->paginate(20, ['*'], 'members_page'),
-            'roles' => ['Super Admin', 'Treasurer', 'Accountant', 'Operator', 'Auditor', 'Member'],
         ]);
     }
 
@@ -134,7 +133,7 @@ class AdminController extends Controller
                     'name' => $member->full_name,
                     'email' => $data['email'],
                     'password' => Str::random(64),
-                    'role' => 'Member',
+                    'role' => 'User',
                     'status' => 'active',
                 ]);
                 $member->user()->associate($createdUser);
@@ -189,14 +188,9 @@ class AdminController extends Controller
         return back()->with('success', $message);
     }
 
-    public function rolePermissions(Request $request): View
+    private function permissionGroups(): array
     {
-        $this->authorizeSuperAdmin($request);
-
-        $roles = ['Treasurer', 'Accountant', 'Operator', 'Auditor', 'Member'];
-        $modules = config('erp_modules');
-        $submodules = config('erp_submodules', []);
-        $permissionGroups = [
+        return [
             'Dashboard & Approvals' => [
                 'dashboard' => [],
                 'approvals' => [],
@@ -228,86 +222,13 @@ class AdminController extends Controller
                 'reports' => [],
             ],
         ];
-        $selectedRole = $request->query('role', $roles[0]);
-        abort_unless(in_array($selectedRole, $roles, true), 404);
-
-        $permissions = DB::table('role_module_permissions')
-            ->where('role', $selectedRole)
-            ->where('can_view', true)
-            ->pluck('module_key')
-            ->all();
-        $canPostVouchers = DB::table('role_module_permissions')
-            ->where('role', $selectedRole)
-            ->where('module_key', 'vouchers')
-            ->where('can_post', true)
-            ->exists();
-
-        return view('admin.role-permissions', compact(
-            'roles',
-            'modules',
-            'submodules',
-            'permissionGroups',
-            'selectedRole',
-            'permissions',
-            'canPostVouchers'
-        ));
-    }
-
-    public function updateRolePermissions(Request $request): RedirectResponse
-    {
-        $this->authorizeSuperAdmin($request);
-
-        $roles = ['Treasurer', 'Accountant', 'Operator', 'Auditor', 'Member'];
-        $moduleKeys = array_unique([
-            ...array_keys(config('erp_modules')),
-            ...array_keys(config('erp_submodules', [])),
-        ]);
-        $data = $request->validate([
-            'role' => ['required', 'in:' . implode(',', $roles)],
-            'permissions' => ['required', 'array', 'min:1'],
-            'permissions.*' => ['string', 'distinct', 'in:' . implode(',', $moduleKeys)],
-            'can_post_vouchers' => ['nullable', 'boolean'],
-        ]);
-        $allowedModules = $data['permissions'] ?? [];
-        $canPostVouchers = $request->boolean('can_post_vouchers');
-        if ($canPostVouchers && !in_array('vouchers', $allowedModules, true)) {
-            $allowedModules[] = 'vouchers';
-        }
-
-        DB::transaction(function () use ($data, $moduleKeys, $allowedModules, $canPostVouchers, $request) {
-            foreach ($moduleKeys as $moduleKey) {
-                DB::table('role_module_permissions')->updateOrInsert(
-                    ['role' => $data['role'], 'module_key' => $moduleKey],
-                    [
-                        'can_view' => in_array($moduleKey, $allowedModules, true),
-                        'can_post' => $moduleKey === 'vouchers' && $canPostVouchers,
-                        'created_at' => now(),
-                        'updated_at' => now(),
-                    ]
-                );
-            }
-
-            AuditLog::create([
-                'user_id' => $request->user()->id,
-                'action' => 'admin.role_permissions.updated',
-                'entity_type' => 'Role',
-                'details' => json_encode([
-                    'role' => $data['role'],
-                    'modules' => $allowedModules,
-                    'voucher_posting' => $canPostVouchers,
-                ], JSON_THROW_ON_ERROR),
-                'ip_address' => $request->ip(),
-            ]);
-        });
-
-        return redirect()->route('admin.role-permissions', ['role' => $data['role']])
-            ->with('success', 'Panel and accounting permissions updated for ' . $data['role'] . '.');
     }
 
     public function userPermissions(Request $request, User $user): View
     {
         $this->authorizeSuperAdmin($request);
         abort_unless((int) $user->company_id === app(CompanyContext::class)->id(), 404);
+        abort_unless($user->role === 'User', 404);
 
         $moduleKeys = array_unique([
             ...array_keys(config('erp_modules')),
@@ -329,6 +250,7 @@ class AdminController extends Controller
             'targetUser' => $user,
             'modules' => config('erp_modules'),
             'submodules' => config('erp_submodules', []),
+            'permissionGroups' => $this->permissionGroups(),
             'moduleKeys' => $moduleKeys,
             'permissions' => $permissions,
             'postPermissions' => $postPermissions,
@@ -340,6 +262,7 @@ class AdminController extends Controller
     {
         $this->authorizeSuperAdmin($request);
         abort_unless((int) $user->company_id === app(CompanyContext::class)->id(), 404);
+        abort_unless($user->role === 'User', 404);
 
         $moduleKeys = array_unique([
             ...array_keys(config('erp_modules')),
@@ -398,7 +321,7 @@ class AdminController extends Controller
         abort_unless((int) $user->company_id === app(CompanyContext::class)->id(), 404);
 
         $data = $request->validate([
-            'role' => ['required', 'in:Super Admin,Treasurer,Accountant,Operator,Auditor,Member'],
+            'role' => ['required', 'in:Super Admin,User'],
             'status' => ['required', 'in:active,suspended'],
             'password' => ['nullable', 'string', 'min:12', 'confirmed'],
         ]);
@@ -426,8 +349,8 @@ class AdminController extends Controller
             'entity_id' => $user->id,
             'details' => json_encode([
                 'summary' => $passwordChanged
-                    ? 'User role, status, and password updated.'
-                    : 'User role or status updated.',
+                            ? 'User type, status, and password updated.'
+                            : 'User type or status updated.',
                 'before' => $before,
                 'after' => $user->only(['role', 'status']) + ['password_changed' => $passwordChanged],
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
@@ -436,7 +359,7 @@ class AdminController extends Controller
 
         return back()->with(
             'success',
-            $passwordChanged ? 'User role, status, and password updated.' : 'User role and status updated.'
+            $passwordChanged ? 'User type, status, and password updated.' : 'User type and status updated.'
         );
     }
 

@@ -59,6 +59,12 @@ class User extends Authenticatable
 
     protected static function booted(): void
     {
+        static::saving(function (self $user): void {
+            if ($user->role !== 'Super Admin') {
+                $user->role = 'User';
+            }
+        });
+
         static::creating(function (self $user): void {
             if ($user->company_id === null) {
                 $companyId = app(CompanyContext::class)->id() ?? Company::query()->orderBy('id')->value('id');

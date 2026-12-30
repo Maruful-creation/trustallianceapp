@@ -55,7 +55,7 @@
 @endphp
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
-        @if(auth()->user()->role === 'Member')
+        @if($currentMember)
             <h3 class="mb-0">{{ $currentMember?->full_name }} Dashboard</h3>
             <small class="text-muted">{{ $currentMember?->member_code }} · Personal member overview</small>
         @else
@@ -64,7 +64,7 @@
         @endif
     </div>
 </div>
-@if(auth()->user()->role === 'Member')
+@if($currentMember)
     <div class="row g-3 mb-3">
         <div class="col-md-4">
             <div class="card metric-card h-100">
@@ -95,7 +95,7 @@
         </div>
     </div>
 @endif
-@if(isset($dashboardModuleAccess['dashboard']) && auth()->user()->role !== 'Member')
+@if(isset($dashboardModuleAccess['dashboard']) && !$currentMember)
 <div class="row g-3">
     <div class="col-md-3"><div class="card metric-card h-100"><div class="card-body d-flex justify-content-between"><div><div class="text-muted">Registered Members</div><h2>{{ $members }}</h2></div><span class="material-symbols-rounded text-gold" style="font-size:38px">group</span></div></div></div>
     <div class="col-md-3"><div class="card metric-card h-100"><div class="card-body d-flex justify-content-between"><div><div class="text-muted">Active Members</div><h2>{{ $activeMembers }}</h2></div><span class="material-symbols-rounded text-gold" style="font-size:38px">verified_user</span></div></div></div>

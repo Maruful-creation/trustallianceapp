@@ -13,7 +13,7 @@ class EnsureMemberPortal
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
-        abort_unless($user && $user->role === 'Member', 403);
+        abort_unless($user && $user->role === 'User', 403);
 
         $companyId = app(CompanyContext::class)->id();
         $members = Member::query()

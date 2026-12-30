@@ -94,7 +94,7 @@ class ErpController extends Controller
 
     private function memberForPortal(Request $request): Member
     {
-        abort_unless($request->user()->role === 'Member', 403);
+        abort_unless($request->user()->role === 'User', 403);
 
         $member = $request->attributes->get('memberPortalMember');
 
@@ -533,6 +533,7 @@ class ErpController extends Controller
                 ->join('journal_entries as entries', 'entries.id', '=', 'lines.journal_entry_id')
                 ->where('lines.company_id', $companyId)
                 ->where('entries.company_id', $companyId)
+                ->when($request->user()->role !== 'Super Admin', fn ($query) => $query->where('entries.created_by', $request->user()->id))
                 ->where('lines.account_id', $accountId)
                 ->where('entries.status', 'posted');
             $startDate = $filters['from'] ?? null;
@@ -620,9 +621,11 @@ class ErpController extends Controller
     {
         $companyId = app(CompanyContext::class)->id();
         $dashboardModuleAccess = app(ModulePermissions::class)->forUser($request->user());
-        $currentMember = $request->user()->role === 'Member'
-            ? $this->memberForPortal($request)
-            : null;
+        $linkedMembers = $request->user()->role === 'User'
+            ? Member::query()->where('user_id', $request->user()->id)->get()
+            : collect();
+        abort_unless($linkedMembers->count() <= 1, 403, 'Your account is linked to multiple member records.');
+        $currentMember = $linkedMembers->first();
         $memberApprovedShares = 0.0;
         $memberShareInvestment = 0.0;
         if ($currentMember) {
@@ -668,6 +671,10 @@ class ErpController extends Controller
             ->where('entries.company_id', $companyId)
             ->where('accounts.company_id', $companyId)
             ->where('entries.status', 'posted')
+            ->when(
+                $request->user()->role !== 'Super Admin',
+                fn ($query) => $query->where('entries.created_by', $request->user()->id)
+            )
             ->whereDate('entries.transaction_date', '<=', $reportThrough)
             ->where('accounts.type', 'asset')
             ->where(function ($query): void {
@@ -682,6 +689,10 @@ class ErpController extends Controller
             ->where('entries.company_id', $companyId)
             ->where('accounts.company_id', $companyId)
             ->where('entries.status', 'posted')
+            ->when(
+                $request->user()->role !== 'Super Admin',
+                fn ($query) => $query->where('entries.created_by', $request->user()->id)
+            )
             ->whereDate('entries.transaction_date', '>=', $yearStart)
             ->whereDate('entries.transaction_date', '<=', $reportThrough)
             ->selectRaw(
@@ -773,7 +784,7 @@ class ErpController extends Controller
                 ->get(),
             'canApproveShares' => $permissions->canPost($user, 'approvals')
                 || $permissions->canPost($user, 'shares.purchases')
-                || in_array($user->role, ['Super Admin', 'Treasurer', 'Accountant'], true),
+                || $user->role === 'Super Admin',
             'canApproveMembers' => $permissions->canPost($user, 'approvals')
                 || $permissions->canPost($user, 'membership.applications')
                 || $user->role === 'Super Admin',
@@ -1037,6 +1048,7 @@ class ErpController extends Controller
                 $member = Member::create($memberData + [
                     'member_code' => Member::nextMemberCode(app(CompanyContext::class)->id()),
                     'status' => 'pending',
+                    'created_by' => $request->user()->id,
                 ]);
                 $documentPaths = [];
 
@@ -1423,7 +1435,7 @@ class ErpController extends Controller
             return;
         }
 
-        abort_unless($request->user()->role === 'Member', 403, 'Super Admin access is required.');
+        abort_unless($request->user()->role === 'User', 403, 'Super Admin access is required.');
         abort_unless(
             $document === 'profile' && (int) $member->user_id === (int) $request->user()->id,
             404
@@ -1478,11 +1490,7 @@ class ErpController extends Controller
             'members' => Member::where('status', 'active')->get(),
             'transactions' => ShareTransaction::with('member')->latest()->paginate(20),
             'currentNavRate' => $currentNavRate,
-            'canViewNav' => auth()->user()->role === 'Super Admin' || DB::table('role_module_permissions')
-                ->where('role', auth()->user()->role)
-                ->where('module_key', 'nav')
-                ->where('can_view', true)
-                ->exists(),
+            'canViewNav' => app(ModulePermissions::class)->hasView(auth()->user(), 'nav'),
         ]);
     }
 
@@ -1837,11 +1845,11 @@ class ErpController extends Controller
 
     private function canReviewShareTransfers(?User $user): bool
     {
-        return $user !== null && in_array($user->role, [
-            'Super Admin',
-            'Treasurer',
-            'Accountant',
-        ], true);
+        return $user !== null && (
+            $user->role === 'Super Admin'
+            || app(ModulePermissions::class)->canPost($user, 'shares.transfer')
+            || app(ModulePermissions::class)->canPost($user, 'approvals')
+        );
     }
 
     private function shareHoldings(Collection $members): array
@@ -1989,7 +1997,7 @@ class ErpController extends Controller
         $permissions = app(ModulePermissions::class);
         $canApprove = $permissions->canPost($request->user(), 'approvals')
             || $permissions->canPost($request->user(), 'shares.purchases')
-            || in_array($request->user()->role, ['Super Admin', 'Treasurer', 'Accountant'], true);
+            || $request->user()->role === 'Super Admin';
         if (!$canApprove) {
             return back()->withErrors(['share' => 'Your role is not authorized to approve share purchases.']);
         }

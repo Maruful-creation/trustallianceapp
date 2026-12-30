@@ -31,6 +31,21 @@ class ErpSmokeTest extends TestCase
         return (int) DB::table('companies')->orderBy('id')->value('id');
     }
 
+    private function grantUserModules(User $user, array $view, array $post = []): void
+    {
+        foreach (array_unique([...$view, ...$post]) as $moduleKey) {
+            DB::table('user_module_permissions')->updateOrInsert(
+                ['user_id' => $user->id, 'module_key' => $moduleKey],
+                [
+                    'can_view' => in_array($moduleKey, $view, true),
+                    'can_post' => in_array($moduleKey, $post, true),
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]
+            );
+        }
+    }
+
     private function configureBootstrapAdminCredentials(): void
     {
         config([
@@ -44,16 +59,17 @@ class ErpSmokeTest extends TestCase
         $this->get('/login')->assertOk()->assertSee('TRUST ALLIANCE');
     }
 
-    public function test_login_redirects_to_the_first_panel_allowed_for_the_users_role(): void
+    public function test_login_redirects_to_the_first_module_assigned_to_the_user(): void
     {
         $user = User::factory()->create(['role' => 'Operator']);
-        DB::table('role_module_permissions')
-            ->where('role', 'Operator')
-            ->update(['can_view' => false]);
-        DB::table('role_module_permissions')
-            ->where('role', 'Operator')
-            ->where('module_key', 'bank')
-            ->update(['can_view' => true]);
+        DB::table('user_module_permissions')->insert([
+            'user_id' => $user->id,
+            'module_key' => 'bank',
+            'can_view' => true,
+            'can_post' => false,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
 
         $this->post('/login', [
             'email' => $user->email,
@@ -64,11 +80,74 @@ class ErpSmokeTest extends TestCase
     public function test_authenticated_user_can_open_dashboard(): void
     {
         $user = User::factory()->create(['role' => 'Member']);
+        DB::table('user_module_permissions')->insert([
+            'user_id' => $user->id,
+            'module_key' => 'dashboard',
+            'can_view' => true,
+            'can_post' => false,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
 
         $this->actingAs($user)
             ->get('/dashboard')
             ->assertOk()
             ->assertSee('Executive Dashboard');
+    }
+
+    public function test_user_module_permissions_and_company_data_are_scoped_to_the_login(): void
+    {
+        $user = User::factory()->create(['role' => 'Accountant']);
+        $otherUser = User::factory()->create(['role' => 'Auditor']);
+        $admin = User::factory()->create(['role' => 'Super Admin']);
+
+        DB::table('user_module_permissions')->insert([
+            'user_id' => $user->id,
+            'module_key' => 'bank',
+            'can_view' => true,
+            'can_post' => false,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('user_module_permissions')->insert([
+            'user_id' => $user->id,
+            'module_key' => 'accounting.vouchers',
+            'can_view' => true,
+            'can_post' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $ownedMember = \App\Models\Member::create([
+            'member_code' => 'TA-OWNED-BY-USER',
+            'created_by' => $user->id,
+            'full_name' => 'Owned by User',
+            'mobile' => '01700000090',
+            'status' => 'active',
+        ]);
+        $otherMember = \App\Models\Member::create([
+            'member_code' => 'TA-OWNED-BY-OTHER',
+            'created_by' => $otherUser->id,
+            'full_name' => 'Owned by Other User',
+            'mobile' => '01700000091',
+            'status' => 'active',
+        ]);
+
+        $permissions = app(\App\Support\ModulePermissions::class);
+        $this->assertTrue($permissions->hasView($user, 'bank'));
+        $this->assertFalse($permissions->hasView($otherUser, 'bank'));
+        $this->assertTrue($permissions->canPost($user, 'vouchers'));
+        $this->assertFalse($permissions->canPost($otherUser, 'vouchers'));
+        $this->assertTrue($permissions->hasView($admin, 'bank'));
+        $this->assertSame('User', $user->role);
+
+        $this->actingAs($user);
+        $this->assertSame([$ownedMember->id], \App\Models\Member::query()->pluck('id')->all());
+
+        $this->actingAs($otherUser);
+        $this->assertSame([$otherMember->id], \App\Models\Member::query()->pluck('id')->all());
+
+        $this->actingAs($admin);
+        $this->assertCount(2, \App\Models\Member::query()->get());
     }
 
     public function test_member_sees_only_member_portal_navigation_and_own_login_identifiers(): void
@@ -84,6 +163,16 @@ class ErpSmokeTest extends TestCase
             'mobile' => '01700000020',
             'status' => 'active',
         ]);
+        foreach (['dashboard', 'reports', 'shares', 'status', 'members'] as $moduleKey) {
+            DB::table('user_module_permissions')->insert([
+                'user_id' => $user->id,
+                'module_key' => $moduleKey,
+                'can_view' => true,
+                'can_post' => false,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
 
         $this->actingAs($user)
             ->get(route('member.login-ids'))
@@ -95,12 +184,12 @@ class ErpSmokeTest extends TestCase
             ->assertSee('My Profile')
             ->assertSee('member.portal@example.test')
             ->assertSee('TA-MEMBER-PORTAL')
-            ->assertDontSee('Dashboard')
+            ->assertSee('Dashboard')
             ->assertDontSee('Governance')
             ->assertDontSee('Users &amp; Roles');
     }
 
-    public function test_super_admin_role_permissions_are_rendered_in_the_member_sidebar(): void
+    public function test_individual_module_permissions_are_rendered_in_the_member_sidebar(): void
     {
         $user = User::factory()->create(['role' => 'Member']);
         \App\Models\Member::create([
@@ -111,21 +200,16 @@ class ErpSmokeTest extends TestCase
             'status' => 'active',
         ]);
 
-        DB::table('role_module_permissions')
-            ->where('role', 'Member')
-            ->update(['can_view' => false]);
-        DB::table('role_module_permissions')
-            ->where('role', 'Member')
-            ->where('module_key', 'bank')
-            ->update(['can_view' => true]);
-        DB::table('role_module_permissions')
-            ->where('role', 'Member')
-            ->where('module_key', 'accounting')
-            ->update(['can_view' => true]);
-        DB::table('role_module_permissions')
-            ->where('role', 'Member')
-            ->where('module_key', 'vouchers')
-            ->update(['can_view' => true]);
+        foreach (['dashboard', 'bank', 'accounting', 'vouchers'] as $moduleKey) {
+            DB::table('user_module_permissions')->insert([
+                'user_id' => $user->id,
+                'module_key' => $moduleKey,
+                'can_view' => true,
+                'can_post' => false,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
 
         $this->actingAs($user)
             ->get(route('member.login-ids'))
@@ -171,6 +255,16 @@ class ErpSmokeTest extends TestCase
             'status' => 'approved',
             'created_by' => $user->id,
         ]);
+        foreach (['reports', 'shares', 'status', 'members'] as $moduleKey) {
+            DB::table('user_module_permissions')->insert([
+                'user_id' => $user->id,
+                'module_key' => $moduleKey,
+                'can_view' => true,
+                'can_post' => false,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
 
         $this->actingAs($user)
             ->get(route('member.reports', ['member_id' => $otherMember->id]))
@@ -243,6 +337,14 @@ class ErpSmokeTest extends TestCase
     {
         Storage::fake('local');
         $user = User::factory()->create(['role' => 'Member']);
+        DB::table('user_module_permissions')->insert([
+            'user_id' => $user->id,
+            'module_key' => 'members',
+            'can_view' => true,
+            'can_post' => false,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
         $member = \App\Models\Member::create([
             'member_code' => 'TA-OWN-DOCUMENT',
             'user_id' => $user->id,
@@ -282,14 +384,17 @@ class ErpSmokeTest extends TestCase
     public function test_dashboard_displays_share_growth_member_status_and_accounting_progress_charts(): void
     {
         $user = User::factory()->create(['role' => 'Member']);
+        $this->grantUserModules($user, ['dashboard']);
         $activeMember = \App\Models\Member::create([
             'member_code' => 'TA-CHART-ACTIVE',
+            'created_by' => $user->id,
             'full_name' => 'Active Chart Member',
             'mobile' => '01700000011',
             'status' => 'active',
         ]);
         \App\Models\Member::create([
             'member_code' => 'TA-CHART-PENDING',
+            'created_by' => $user->id,
             'full_name' => 'Pending Chart Member',
             'mobile' => '01700000012',
             'status' => 'pending',
@@ -598,6 +703,7 @@ class ErpSmokeTest extends TestCase
     public function test_project_submissions_are_separate_from_super_admin_reviews_and_investor_management(): void
     {
         $user = User::factory()->create(['role' => 'Auditor']);
+        $this->grantUserModules($user, ['projects']);
 
         $this->actingAs($user)
             ->post(route('project-proposals.store'), [
@@ -697,6 +803,7 @@ class ErpSmokeTest extends TestCase
             ->assertSee('1,000.00');
 
         $treasurer = User::factory()->create(['role' => 'Treasurer']);
+        $this->grantUserModules($treasurer, ['bank']);
         $this->actingAs($treasurer)
             ->post(route('bank.reconciliations.store'), [
                 'bank_account_id' => $bankAccount->id,
@@ -708,7 +815,7 @@ class ErpSmokeTest extends TestCase
         $this->post(route('bank.reconciliations.store'), [
             'bank_account_id' => $bankAccount->id,
             'statement_date' => now()->toDateString(),
-            'statement_balance' => '-1000.0000',
+            'statement_balance' => '0.0000',
             'notes' => 'The bank statement confirms the posted payment.',
         ])->assertRedirect(route('modules.show', ['module' => 'bank', 'tab' => 'reconciliation']));
         $reconciliation = \App\Models\BankReconciliation::where('bank_account_id', $bankAccount->id)->firstOrFail();
@@ -771,17 +878,15 @@ class ErpSmokeTest extends TestCase
             ['account_id' => $otherAccountId, 'debit' => '500.0000', 'credit' => '0.0000'],
             ['account_id' => $ledgerAccountId, 'debit' => '0.0000', 'credit' => '500.0000'],
         ]);
-        DB::table('role_module_permissions')
-            ->where('role', 'Treasurer')
-            ->where('module_key', 'vouchers')
-            ->update(['can_post' => true]);
         $treasurer = User::factory()->create(['role' => 'Treasurer']);
+        $this->grantUserModules($treasurer, ['vouchers'], ['vouchers']);
+        $this->grantUserModules($treasurer, ['vouchers']);
 
         $this->actingAs($treasurer)
             ->get(route('modules.show', 'vouchers'))
             ->assertOk()
-            ->assertSee('Super Admin approval required');
-        $this->post(route('accounting.vouchers.post', $entry))->assertForbidden();
+            ->assertDontSee('BANK-POST-TEST-001');
+        $this->post(route('accounting.vouchers.post', $entry))->assertNotFound();
         $this->assertDatabaseHas('journal_entries', ['id' => $entry->id, 'status' => 'draft']);
 
         $this->post(route('bank.accounts.store'), [
@@ -800,6 +905,7 @@ class ErpSmokeTest extends TestCase
 
         for ($index = 1; $index <= 4; $index++) {
             $memberUser = User::factory()->create(['role' => 'Member']);
+            $this->grantUserModules($memberUser, ['governance']);
             $shareQuantity = $index === 1 ? '5.0000' : '10.0000';
             $member = \App\Models\Member::create([
                 'member_code' => 'TA-GOV-' . $index,
@@ -987,6 +1093,7 @@ class ErpSmokeTest extends TestCase
     {
         $admin = User::factory()->create(['role' => 'Super Admin']);
         $memberUser = User::factory()->create(['role' => 'Member']);
+        $this->grantUserModules($memberUser, ['dashboard', 'governance']);
         $member = \App\Models\Member::create([
             'member_code' => 'TA-GOV-DASHBOARD',
             'user_id' => $memberUser->id,
@@ -1049,6 +1156,7 @@ class ErpSmokeTest extends TestCase
     public function test_general_ledger_shows_posted_statement_with_opening_and_running_balances(): void
     {
         $user = User::factory()->create(['role' => 'Accountant']);
+        $this->grantUserModules($user, ['ledger']);
         $accountId = DB::table('accounts')->insertGetId([
             'company_id' => $this->companyId(),
             'code' => 'LEDGER-1000',
@@ -1631,10 +1739,7 @@ class ErpSmokeTest extends TestCase
     public function test_granted_accounting_role_can_create_and_post_balanced_vouchers(): void
     {
         $accountant = User::factory()->create(['role' => 'Accountant']);
-        DB::table('role_module_permissions')
-            ->where('role', 'Accountant')
-            ->where('module_key', 'vouchers')
-            ->update(['can_view' => true, 'can_post' => true]);
+        $this->grantUserModules($accountant, ['vouchers'], ['vouchers']);
         $cashAccount = DB::table('accounts')->insertGetId([
             'company_id' => $this->companyId(),
             'code' => 'VOUCHER-CASH',
@@ -1697,29 +1802,35 @@ class ErpSmokeTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_super_admin_can_grant_voucher_posting_permission_to_a_role(): void
+    public function test_super_admin_can_grant_voucher_posting_permission_to_a_user(): void
     {
         $admin = User::factory()->create(['role' => 'Super Admin']);
+        $user = User::factory()->create();
 
         $this->actingAs($admin)
-            ->post(route('admin.role-permissions.update'), [
-                'role' => 'Accountant',
-                'permissions' => ['accounting'],
-                'can_post_vouchers' => '1',
+            ->post(route('admin.users.permissions.update', $user), [
+                'permission_mode' => 'custom',
+                'permissions' => ['accounting.vouchers'],
+                'post_permissions' => ['accounting.vouchers'],
             ])
-            ->assertRedirect(route('admin.role-permissions', ['role' => 'Accountant']));
+            ->assertRedirect(route('admin.users.permissions', $user));
 
-        $this->assertDatabaseHas('role_module_permissions', [
-            'role' => 'Accountant',
-            'module_key' => 'vouchers',
+        $this->assertDatabaseHas('user_module_permissions', [
+            'user_id' => $user->id,
+            'module_key' => 'accounting.vouchers',
             'can_view' => true,
             'can_post' => true,
+        ]);
+        $this->assertDatabaseHas('audit_logs', [
+            'user_id' => $admin->id,
+            'action' => 'admin.user_permissions.updated',
         ]);
     }
 
     public function test_financial_statements_use_posted_entries_only(): void
     {
         $accountant = User::factory()->create(['role' => 'Accountant']);
+        $this->grantUserModules($accountant, ['accounting']);
         $accounts = [];
         foreach ([
             ['code' => 'STATEMENT-CASH', 'name' => 'Statement Cash', 'type' => 'asset'],
@@ -2151,6 +2262,7 @@ class ErpSmokeTest extends TestCase
     public function test_maker_cannot_approve_own_share_request(): void
     {
         $user = User::factory()->create(['role' => 'Accountant']);
+        $this->grantUserModules($user, ['approvals'], ['approvals']);
         $member = \App\Models\Member::create([
             'member_code' => 'TA-TEST',
             'full_name' => 'Test Member',
@@ -2317,7 +2429,8 @@ class ErpSmokeTest extends TestCase
 
     public function test_founder_committee_role_merges_into_super_admin(): void
     {
-        $founder = User::factory()->create(['role' => 'Founder / Committee']);
+        $founder = User::factory()->create(['role' => 'User']);
+        DB::table('users')->where('id', $founder->id)->update(['role' => 'Founder / Committee']);
         DB::table('role_module_permissions')->insert([
             'role' => 'Founder / Committee',
             'module_key' => 'dashboard',
@@ -2349,6 +2462,8 @@ class ErpSmokeTest extends TestCase
     public function test_non_super_admin_cannot_switch_company_and_remains_assigned_to_own_company(): void
     {
         $company = Company::query()->orderBy('id')->firstOrFail();
+        $user = User::factory()->create(['role' => 'Operator', 'company_id' => $company->id]);
+        $this->grantUserModules($user, ['members']);
         $otherCompany = Company::create([
             'name' => 'Restricted Company',
             'address' => 'Separate address',
@@ -2359,6 +2474,7 @@ class ErpSmokeTest extends TestCase
         $member = \App\Models\Member::create([
             'company_id' => $company->id,
             'member_code' => 'TA-ASSIGNED-001',
+            'created_by' => $user->id,
             'full_name' => 'Assigned Company Member',
             'mobile' => '01700000063',
             'status' => 'active',
@@ -2370,8 +2486,6 @@ class ErpSmokeTest extends TestCase
             'mobile' => '01700000064',
             'status' => 'active',
         ]);
-        $user = User::factory()->create(['role' => 'Operator', 'company_id' => $company->id]);
-
         $this->actingAs($user)
             ->withSession(['active_company_id' => $otherCompany->id])
             ->post(route('admin.companies.active'), ['company_id' => $otherCompany->id])
@@ -2408,6 +2522,7 @@ class ErpSmokeTest extends TestCase
     public function test_module_menu_page_is_available(): void
     {
         $user = User::factory()->create(['role' => 'Treasurer']);
+        $this->grantUserModules($user, ['nav']);
 
         $this->actingAs($user)
             ->get('/modules/nav')
@@ -2418,6 +2533,7 @@ class ErpSmokeTest extends TestCase
     public function test_share_transfer_is_listed_under_shares_and_capital_and_shows_transfer_workflow(): void
     {
         $user = User::factory()->create(['role' => 'Treasurer']);
+        $this->grantUserModules($user, ['shares']);
 
         $this->actingAs($user)
             ->get('/shares')
@@ -2438,15 +2554,18 @@ class ErpSmokeTest extends TestCase
     public function test_share_transfer_reserves_shares_and_updates_member_balances_after_approval(): void
     {
         $maker = User::factory()->create(['role' => 'Treasurer']);
-        $reviewer = User::factory()->create(['role' => 'Treasurer']);
+        $this->grantUserModules($maker, ['shares'], ['shares.transfer']);
+        $reviewer = User::factory()->create(['role' => 'Super Admin']);
         $fromMember = \App\Models\Member::create([
             'member_code' => 'TA-TRANSFER-FROM',
+            'created_by' => $maker->id,
             'full_name' => 'Transfer Sender',
             'mobile' => '01700000041',
             'status' => 'active',
         ]);
         $toMember = \App\Models\Member::create([
             'member_code' => 'TA-TRANSFER-TO',
+            'created_by' => $maker->id,
             'full_name' => 'Transfer Recipient',
             'mobile' => '01700000042',
             'status' => 'active',
@@ -2655,6 +2774,7 @@ class ErpSmokeTest extends TestCase
     {
         Storage::fake('local');
         $user = User::factory()->create(['role' => 'Operator']);
+        $this->grantUserModules($user, ['applications', 'members']);
 
         $this->actingAs($user)
             ->get('/modules/applications')
@@ -2763,7 +2883,7 @@ class ErpSmokeTest extends TestCase
 
         $this->actingAs($user)
             ->get(route('admin.members.documents.download', [$application, 'nid']))
-            ->assertForbidden();
+            ->assertNotFound();
         $this->actingAs($user)
             ->get(route('admin.nominees.documents.download', [$application, $application->nominees[0], 'nid']))
             ->assertForbidden();
@@ -2773,6 +2893,7 @@ class ErpSmokeTest extends TestCase
     {
         Storage::fake('local');
         $user = User::factory()->create(['role' => 'Operator']);
+        $this->grantUserModules($user, ['applications']);
         $basePayload = [
             'full_name' => 'Nominee Validation Test',
             'mobile' => '01700000040',
@@ -2808,6 +2929,7 @@ class ErpSmokeTest extends TestCase
     {
         Storage::fake('local');
         $user = User::factory()->create(['role' => 'Operator']);
+        $this->grantUserModules($user, ['applications']);
         $validPayload = static fn (): array => [
             'full_name' => 'Upload Size Validation Test',
             'mobile' => '01700000042',
@@ -2890,22 +3012,18 @@ class ErpSmokeTest extends TestCase
 
         $this->actingAs($operator)
             ->get(route('members.show', $member))
-            ->assertOk()
-            ->assertSee('Original Member')
-            ->assertSee(route('members.nominees.photo', [$member, $nominee]), false)
-            ->assertDontSee('NID-EDIT-1')
-            ->assertDontSee('Member History');
+            ->assertNotFound();
         $this->get(route('members.nominees.photo', [$member, $nominee]))
-            ->assertForbidden();
+            ->assertNotFound();
         $this->actingAs($operator)
             ->get(route('members.edit', $member))
-            ->assertForbidden();
+            ->assertNotFound();
         $this->actingAs($operator)
             ->put(route('members.update', $member), [])
-            ->assertForbidden();
+            ->assertNotFound();
         $this->actingAs($operator)
             ->get(route('admin.members.profile-photo', $member))
-            ->assertForbidden();
+            ->assertNotFound();
 
         $this->actingAs($admin)
             ->get(route('members.edit', $member))
@@ -2977,7 +3095,7 @@ class ErpSmokeTest extends TestCase
 
         $this->actingAs($admin)
             ->post(route('admin.users.update', $linkedUser), [
-                'role' => 'Auditor',
+                'role' => 'User',
                 'status' => 'suspended',
             ])
             ->assertRedirect();
@@ -2989,7 +3107,7 @@ class ErpSmokeTest extends TestCase
             ->assertSee('Original Member')
             ->assertSee('Updated Member')
             ->assertSee('Share purchase request submitted for Updated Member.')
-            ->assertSee('User role or status updated.');
+            ->assertSee('User type or status updated.');
     }
 
     public function test_member_without_application_permission_cannot_open_application_register(): void
@@ -3035,6 +3153,7 @@ class ErpSmokeTest extends TestCase
     {
         $maker = User::factory()->create(['role' => 'Operator']);
         $memberUser = User::factory()->create(['role' => 'Auditor']);
+        $this->grantUserModules($memberUser, ['approvals']);
         $member = \App\Models\Member::create([
             'member_code' => 'TA-ROLE',
             'full_name' => 'Role Test Member',
@@ -3055,13 +3174,11 @@ class ErpSmokeTest extends TestCase
         $this->actingAs($memberUser)
             ->get('/approvals')
             ->assertOk()
-            ->assertSee('Approval safeguards:')
-            ->assertSee('aria-label="Approval unavailable"', false);
+            ->assertDontSee('ROLE-REF');
 
         $this->actingAs($memberUser)
-            ->from('/approvals')
             ->post('/shares/' . $transaction->id . '/approve')
-            ->assertSessionHasErrors();
+            ->assertNotFound();
 
         $this->assertDatabaseHas('share_transactions', [
             'id' => $transaction->id,
@@ -3145,6 +3262,7 @@ class ErpSmokeTest extends TestCase
     {
         $admin = User::factory()->create(['role' => 'Super Admin']);
         $treasurer = User::factory()->create(['role' => 'Treasurer']);
+        $this->grantUserModules($treasurer, ['members', 'approvals']);
         $member = \App\Models\Member::create([
             'member_code' => 'TA-ADMIN-MEMBER',
             'full_name' => 'Admin Admitted Member',
@@ -3159,7 +3277,7 @@ class ErpSmokeTest extends TestCase
 
         $this->actingAs($treasurer)
             ->post('/approvals/members/' . $member->id . '/approve')
-            ->assertForbidden();
+            ->assertNotFound();
 
         $this->actingAs($admin)
             ->get('/members')
@@ -3299,7 +3417,7 @@ class ErpSmokeTest extends TestCase
                 'payment_method' => 'Bank',
                 'payment_reference' => 'NOEDIT-REF',
             ])
-            ->assertForbidden();
+            ->assertNotFound();
 
         $this->assertDatabaseHas('share_transactions', [
             'id' => $transaction->id,
@@ -3308,24 +3426,24 @@ class ErpSmokeTest extends TestCase
         ]);
     }
 
-    public function test_role_permission_access_is_enforced_and_super_admin_can_change_it(): void
+    public function test_super_admin_can_change_one_users_module_access_without_affecting_another(): void
     {
         $admin = User::factory()->create(['role' => 'Super Admin']);
         $operator = User::factory()->create(['role' => 'Operator']);
+        $otherUser = User::factory()->create();
 
         $this->actingAs($operator)
             ->get('/dashboard')
-            ->assertOk()
-            ->assertDontSee('Banking', false);
+            ->assertForbidden();
 
         $this->actingAs($operator)
             ->get('/modules/bank')
             ->assertForbidden();
 
         $permissionsPage = $this->actingAs($admin)
-            ->get('/admin/role-permissions?role=Operator')
+            ->get(route('admin.users.permissions', $operator))
             ->assertOk()
-            ->assertSee('Role Panel Permissions')
+            ->assertSee('User Permissions')
             ->assertSee('Finance &amp; Investments', false)
             ->assertSee('Submenu');
         foreach (array_keys(config('erp_modules')) as $moduleKey) {
@@ -3336,11 +3454,12 @@ class ErpSmokeTest extends TestCase
         }
 
         $this->actingAs($admin)
-            ->post('/admin/role-permissions', [
-                'role' => 'Operator',
+            ->post(route('admin.users.permissions.update', $operator), [
+                'permission_mode' => 'custom',
                 'permissions' => ['dashboard', 'members', 'bank'],
+                'post_permissions' => [],
             ])
-            ->assertRedirect(route('admin.role-permissions', ['role' => 'Operator']));
+            ->assertRedirect(route('admin.users.permissions', $operator));
 
         $this->actingAs($operator)
             ->get('/dashboard')
@@ -3352,23 +3471,28 @@ class ErpSmokeTest extends TestCase
             ->assertOk()
             ->assertSee('Banking');
 
-        $this->assertDatabaseHas('role_module_permissions', [
-            'role' => 'Operator',
+        $this->assertDatabaseHas('user_module_permissions', [
+            'user_id' => $operator->id,
             'module_key' => 'bank',
             'can_view' => true,
         ]);
         $this->assertDatabaseHas('audit_logs', [
             'user_id' => $admin->id,
-            'action' => 'admin.role_permissions.updated',
+            'action' => 'admin.user_permissions.updated',
         ]);
+
+        $this->actingAs($otherUser)
+            ->get('/modules/bank')
+            ->assertForbidden();
     }
 
-    public function test_non_super_admin_cannot_change_role_permissions(): void
+    public function test_non_super_admin_cannot_change_user_permissions(): void
     {
-        $user = User::factory()->create(['role' => 'Treasurer']);
+        $user = User::factory()->create();
+        $targetUser = User::factory()->create();
 
         $this->actingAs($user)
-            ->get('/admin/role-permissions')
+            ->get(route('admin.users.permissions', $targetUser))
             ->assertForbidden();
     }
 
@@ -3402,7 +3526,7 @@ class ErpSmokeTest extends TestCase
             ->assertSessionHas('success');
 
         $account = User::where('email', 'member.login@example.test')->firstOrFail();
-        $this->assertSame('Member', $account->role);
+        $this->assertSame('User', $account->role);
         $this->assertDatabaseHas('members', [
             'id' => $member->id,
             'user_id' => $account->id,
@@ -3464,7 +3588,7 @@ class ErpSmokeTest extends TestCase
                 'password_confirmation' => $newPassword,
             ])
             ->assertRedirect()
-            ->assertSessionHas('success', 'User role, status, and password updated.');
+            ->assertSessionHas('success', 'User type, status, and password updated.');
 
         $user->refresh();
         $this->assertTrue(password_verify($newPassword, $user->password));
@@ -3533,7 +3657,7 @@ class ErpSmokeTest extends TestCase
 
         $this->actingAs($treasurer)
             ->post('/admin/members/' . $member->id . '/invite')
-            ->assertForbidden();
+            ->assertNotFound();
 
         $this->assertDatabaseMissing('users', ['email' => 'protected.member@example.test']);
     }

@@ -13,7 +13,7 @@
     </div>
 @endif
 
-@if($currentMember === null && auth()->user()->role === 'Member')
+@if($currentMember === null && auth()->user()->role === 'User')
     <div class="alert alert-warning">Your account is not linked to an active member record. Contact a Super Admin to enable voting.</div>
 @endif
 

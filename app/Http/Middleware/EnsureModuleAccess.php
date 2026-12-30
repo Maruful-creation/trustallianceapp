@@ -2,10 +2,9 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\ModulePermissions;
 use Closure;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use App\Support\ModulePermissions;
 use Symfony\Component\HttpFoundation\Response;
 
 class EnsureModuleAccess
@@ -31,7 +30,7 @@ class EnsureModuleAccess
 
         $hasAccess = app(ModulePermissions::class)->hasView($user, $moduleKey);
 
-        abort_unless($hasAccess, 403, 'Your role does not have access to this panel.');
+        abort_unless($hasAccess, 403, 'Your account does not have permission to access this panel.');
 
         return $next($request);
     }

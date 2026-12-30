@@ -7,10 +7,10 @@
     </div>
 </div>
 
-<form method="GET" action="{{ auth()->user()->role === 'Member' ? route('member.reports') : route('reports.member-ledger') }}" class="card mb-4">
+<form method="GET" action="{{ auth()->user()->role === 'User' && $profileMember ? route('member.reports') : route('reports.member-ledger') }}" class="card mb-4">
     <div class="card-body">
         <div class="row g-3 align-items-end">
-            @if(auth()->user()->role === 'Member')
+            @if(auth()->user()->role === 'User' && $profileMember)
                 <div class="col-md-5">
                     <label class="form-label" for="ledger-member">Member</label>
                     <input class="form-control" id="ledger-member" value="{{ $member?->member_code }} · {{ $member?->full_name }}" readonly>

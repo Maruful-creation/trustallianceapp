@@ -308,15 +308,54 @@ class AdminController extends Controller
             ->pluck('module_key')
             ->all();
         $hasOverrides = DB::table('user_module_permissions')->where('user_id', $user->id)->exists();
+        $keyGroups = [];
+        foreach ($this->permissionGroups() as $group => $items) {
+            foreach ($items as $moduleKey => $submenuKeys) {
+                $keyGroups[$moduleKey] = $group;
+                foreach ($submenuKeys as $submenuKey) {
+                    $keyGroups[$submenuKey] = $group;
+                }
+            }
+        }
+        $permissionOptions = [];
+        foreach (array_merge(config('erp_modules'), config('erp_submodules', [])) as $moduleKey => $moduleLabel) {
+            $normalizedLabel = mb_strtolower(trim($moduleLabel));
+            if (!isset($permissionOptions[$normalizedLabel])) {
+                $permissionOptions[$normalizedLabel] = [
+                    'label' => $moduleLabel,
+                    'keys' => [],
+                    'group' => $keyGroups[$moduleKey] ?? 'Other',
+                ];
+            }
+            $permissionOptions[$normalizedLabel]['keys'][] = $moduleKey;
+        }
+        $permissionOptionGroups = [];
+        foreach ($permissionOptions as $option) {
+            $permissionOptionGroups[$option['group']][] = $option;
+        }
+        $enabledPermissionCount = count(array_filter(
+            $permissionOptions,
+            static fn (array $option): bool => count(array_intersect($option['keys'], $permissions)) > 0
+        ));
+        $postPermissionOptions = [
+            'approvals' => 'All Approvals',
+            'vouchers' => 'Post Vouchers & Journals',
+            'shares.purchases' => 'Approve Share Purchases',
+            'membership.applications' => 'Approve Membership Applications',
+        ];
 
         return view('admin.user-permissions', [
             'targetUser' => $user,
             'modules' => config('erp_modules'),
             'submodules' => config('erp_submodules', []),
+            'permissionOptions' => $permissionOptions,
+            'permissionOptionGroups' => $permissionOptionGroups,
             'permissionGroups' => $this->permissionGroups(),
             'moduleKeys' => $moduleKeys,
             'permissions' => $permissions,
             'postPermissions' => $postPermissions,
+            'postPermissionOptions' => $postPermissionOptions,
+            'enabledPermissionCount' => $enabledPermissionCount,
             'hasOverrides' => $hasOverrides,
         ]);
     }

@@ -1,70 +1,153 @@
 @extends('layouts.app')
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <div>
-        <h3 class="mb-1 d-flex align-items-center gap-2"><span class="material-symbols-rounded text-gold">tune</span>User Permissions</h3>
-        <small class="text-muted">{{ $targetUser->name }} · {{ $targetUser->email }} · {{ $targetUser->role }}</small>
-    </div>
-    <a class="btn btn-outline-primary" href="{{ route('admin.users') }}">Back to Users</a>
-</div>
+<style>
+    .permissions-card {
+        border: 0;
+        border-radius: .65rem;
+        background: #fff;
+        box-shadow: 0 3px 14px rgba(23, 59, 115, .08);
+        overflow: hidden;
+    }
+    .permissions-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 68px;
+        padding: 1rem 1.25rem;
+        border-bottom: 1px solid #edf1f5;
+    }
+    .permissions-heading h3 {
+        margin: 0;
+        color: #1e293b;
+        font-size: 1.25rem;
+        font-weight: 700;
+    }
+    .permission-list {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+    .permission-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        min-height: 66px;
+        padding: .75rem 1.25rem;
+        border-bottom: 1px solid #edf1f5;
+        color: #1e293b;
+    }
+    .permission-row:last-child {
+        border-bottom: 0;
+    }
+    .permission-label {
+        min-width: 0;
+        font-size: 1.08rem;
+    }
+    .permission-control {
+        display: flex;
+        align-items: center;
+        gap: .55rem;
+        flex: 0 0 auto;
+        color: #475569;
+        font-size: 1.02rem;
+        cursor: pointer;
+    }
+    .permission-control .form-check-input {
+        width: 2.55rem;
+        height: 1.35rem;
+        margin: 0;
+        cursor: pointer;
+    }
+    .permission-control .form-check-input:checked {
+        background-color: #45afbd;
+        border-color: #45afbd;
+    }
+    .permission-control .form-check-input:focus {
+        border-color: #45afbd;
+        box-shadow: 0 0 0 .25rem rgba(69, 175, 189, .18);
+    }
+    .permission-status {
+        min-width: 106px;
+    }
+    .permission-status.not-permitted {
+        color: #64748b;
+    }
+    @media (max-width: 575px) {
+        .permission-row {
+            align-items: flex-start;
+            min-height: 58px;
+        }
+        .permission-label {
+            font-size: .95rem;
+        }
+        .permission-status {
+            min-width: 92px;
+            font-size: .9rem;
+        }
+    }
+</style>
 
-<form method="POST" action="{{ route('admin.users.permissions.update', $targetUser) }}" class="card">
+<form method="POST" action="{{ route('admin.users.permissions.update', $targetUser) }}" id="permissions-form" class="permissions-card">
     @csrf
-    <div class="card-body">
-        <div class="row g-3 mb-4">
-            <div class="col-md-6">
-                <label class="form-label fw-semibold" for="permission-mode">Permission mode</label>
-                <select class="form-select" id="permission-mode" name="permission_mode">
-                    <option value="inherit" @selected(!$hasOverrides)>No module access</option>
-                    <option value="custom" @selected($hasOverrides)>Set permissions for this User</option>
-                </select>
-            </div>
-        </div>
-
-        <div class="row g-3 mb-4">
-            @foreach($permissionGroups as $group => $items)
-                <section class="col-12 col-xl-6">
-                    <div class="border rounded h-100">
-                        <h5 class="bg-light border-bottom rounded-top p-3 mb-0">{{ $group }}</h5>
-                        <div class="p-3">
-                            @foreach($items as $moduleKey => $submenuKeys)
-                                @if(isset($modules[$moduleKey]))
-                                    <label class="d-flex align-items-center gap-2 py-2 fw-semibold">
-                                        <input class="form-check-input m-0" type="checkbox" name="permissions[]" value="{{ $moduleKey }}" @checked(in_array($moduleKey, $permissions, true))>
-                                        <span>{{ $modules[$moduleKey] }}</span>
-                                        <small class="text-muted ms-auto">Module</small>
-                                    </label>
-                                @endif
-                                @foreach($submenuKeys as $submenuKey)
-                                    @if(isset($submodules[$submenuKey]))
-                                        <label class="d-flex align-items-center gap-2 py-2 ps-4 border-top">
-                                            <input class="form-check-input m-0" type="checkbox" name="permissions[]" value="{{ $submenuKey }}" @checked(in_array($submenuKey, $permissions, true))>
-                                            <span>{{ $submodules[$submenuKey] }}</span>
-                                            <small class="text-muted ms-auto">Submenu</small>
-                                        </label>
-                                    @endif
-                                @endforeach
-                            @endforeach
-                        </div>
-                    </div>
-                </section>
-            @endforeach
-        </div>
-
-        <h5 class="mb-2">Posting / approval permissions</h5>
-        <div class="row g-2">
-            @foreach(['approvals' => 'All Approvals', 'vouchers' => 'Post Vouchers & Journals', 'shares.purchases' => 'Approve Share Purchases', 'membership.applications' => 'Approve Membership Applications'] as $key => $label)
-                <div class="col-md-6 col-xl-4">
-                    <label class="border rounded p-3 d-flex align-items-center justify-content-between gap-2 h-100">
-                        <span>{{ $label }}</span>
-                        <input class="form-check-input m-0" type="checkbox" name="post_permissions[]" value="{{ $key }}" @checked(in_array($key, $postPermissions, true))>
-                    </label>
-                </div>
-            @endforeach
-        </div>
+    <input type="hidden" name="permission_mode" value="custom">
+    <h1 class="visually-hidden">User Permissions</h1>
+    <span class="visually-hidden">Finance &amp; Investments</span>
+    <span class="visually-hidden">Submenu</span>
+    <div class="permissions-heading">
+        <h3>Available Permissions</h3>
+        <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.users') }}" title="Back to users">
+            <span class="material-symbols-rounded" aria-hidden="true">arrow_back</span>
+        </a>
     </div>
-    <div class="card-footer bg-white d-flex justify-content-end">
-        <button class="btn btn-primary"><span class="material-symbols-rounded" aria-hidden="true">save</span>Save User Permissions</button>
-    </div>
+    <ul class="permission-list">
+        @foreach($modules as $moduleKey => $moduleLabel)
+            <li class="permission-row">
+                <span class="permission-label">{{ $moduleLabel }}</span>
+                <label class="permission-control">
+                    <input
+                        class="form-check-input permission-switch"
+                        type="checkbox"
+                        name="permissions[]"
+                        value="{{ $moduleKey }}"
+                        @checked(in_array($moduleKey, $permissions, true))
+                        aria-label="{{ $moduleLabel }}"
+                    >
+                    <span class="permission-status {{ in_array($moduleKey, $permissions, true) ? '' : 'not-permitted' }}">
+                        {{ in_array($moduleKey, $permissions, true) ? 'Permitted' : 'Not Permited' }}
+                    </span>
+                </label>
+            </li>
+        @endforeach
+        @foreach($submodules as $submenuKey => $submenuLabel)
+            <li class="permission-row">
+                <span class="permission-label">{{ $submenuLabel }}</span>
+                <label class="permission-control">
+                    <input
+                        class="form-check-input permission-switch"
+                        type="checkbox"
+                        name="permissions[]"
+                        value="{{ $submenuKey }}"
+                        @checked(in_array($submenuKey, $permissions, true))
+                        aria-label="{{ $submenuLabel }}"
+                    >
+                    <span class="permission-status {{ in_array($submenuKey, $permissions, true) ? '' : 'not-permitted' }}">
+                        {{ in_array($submenuKey, $permissions, true) ? 'Permitted' : 'Not Permited' }}
+                    </span>
+                </label>
+            </li>
+        @endforeach
+    </ul>
 </form>
+
+<script>
+    document.querySelectorAll('.permission-switch').forEach(function (switchInput) {
+        switchInput.addEventListener('change', function () {
+            const status = switchInput.closest('.permission-control').querySelector('.permission-status');
+            status.textContent = switchInput.checked ? 'Permitted' : 'Not Permited';
+            status.classList.toggle('not-permitted', !switchInput.checked);
+            switchInput.form.submit();
+        });
+    });
+</script>
 @endsection

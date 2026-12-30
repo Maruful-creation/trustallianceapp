@@ -100,6 +100,41 @@ class ErpSmokeTest extends TestCase
             ->assertDontSee('Users &amp; Roles');
     }
 
+    public function test_super_admin_role_permissions_are_rendered_in_the_member_sidebar(): void
+    {
+        $user = User::factory()->create(['role' => 'Member']);
+        \App\Models\Member::create([
+            'member_code' => 'TA-PERMISSION-MEMBER',
+            'user_id' => $user->id,
+            'full_name' => 'Permission Member',
+            'mobile' => '01700000025',
+            'status' => 'active',
+        ]);
+
+        DB::table('role_module_permissions')
+            ->where('role', 'Member')
+            ->update(['can_view' => false]);
+        DB::table('role_module_permissions')
+            ->where('role', 'Member')
+            ->where('module_key', 'bank')
+            ->update(['can_view' => true]);
+        DB::table('role_module_permissions')
+            ->where('role', 'Member')
+            ->where('module_key', 'accounting')
+            ->update(['can_view' => true]);
+        DB::table('role_module_permissions')
+            ->where('role', 'Member')
+            ->where('module_key', 'vouchers')
+            ->update(['can_view' => true]);
+
+        $this->actingAs($user)
+            ->get(route('member.login-ids'))
+            ->assertOk()
+            ->assertSee('Banking')
+            ->assertSee('Accounting')
+            ->assertSee('Vouchers &amp; Journals', false);
+    }
+
     public function test_member_portal_pages_only_show_the_authenticated_members_records(): void
     {
         $user = User::factory()->create(['role' => 'Member']);

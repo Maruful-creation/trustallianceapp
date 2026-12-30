@@ -1650,10 +1650,14 @@ class ErpController extends Controller
             ->where('status', 'active')
             ->orderBy('full_name')
             ->get();
+        $registeredMembers = Member::withoutGlobalScope('user_data')
+            ->orderBy('full_name')
+            ->get();
         $holdings = $this->shareHoldings($members);
 
         return view('shares.transfer', [
             'members' => $members,
+            'registeredMembers' => $registeredMembers,
             'holdings' => $holdings,
             'transfers' => ShareTransfer::with(['fromMember', 'toMember', 'creator', 'reviewer'])
                 ->latest()
@@ -1672,15 +1676,13 @@ class ErpController extends Controller
         ]);
 
         $transfer = DB::transaction(function () use ($data, $request): ShareTransfer {
-            $memberIds = [(int) $data['from_member_id'], (int) $data['to_member_id']];
-            $members = Member::query()
-                ->whereIn('id', $memberIds)
-                ->orderBy('id')
+            $fromMember = Member::query()
+                ->whereKey($data['from_member_id'])
                 ->lockForUpdate()
-                ->get()
-                ->keyBy('id');
-            $fromMember = $members->get((int) $data['from_member_id']);
-            $toMember = $members->get((int) $data['to_member_id']);
+                ->first();
+            $toMember = Member::withoutGlobalScope('user_data')
+                ->whereKey($data['to_member_id'])
+                ->first();
 
             if (!$fromMember || $fromMember->status !== 'active') {
                 throw ValidationException::withMessages([

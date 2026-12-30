@@ -2551,6 +2551,61 @@ class ErpSmokeTest extends TestCase
             ->assertSee(route('shares.transfer.store'), false);
     }
 
+    public function test_share_transfer_recipient_dropdown_includes_all_company_members(): void
+    {
+        $user = User::factory()->create(['role' => 'Treasurer']);
+        $this->grantUserModules($user, ['shares'], ['shares.transfer']);
+        $otherOwner = User::factory()->create([
+            'role' => 'Treasurer',
+            'company_id' => $user->company_id,
+        ]);
+        $sender = \App\Models\Member::create([
+            'company_id' => $user->company_id,
+            'member_code' => 'TA-TRANSFER-ALL-SENDER',
+            'created_by' => $user->id,
+            'full_name' => 'All List Sender',
+            'mobile' => '01700000045',
+            'status' => 'active',
+        ]);
+        $recipient = \App\Models\Member::create([
+            'company_id' => $user->company_id,
+            'member_code' => 'TA-TRANSFER-ALL-RECIPIENT',
+            'created_by' => $otherOwner->id,
+            'full_name' => 'All List Recipient',
+            'mobile' => '01700000046',
+            'status' => 'active',
+        ]);
+        \App\Models\ShareTransaction::create([
+            'member_id' => $sender->id,
+            'quantity' => 3,
+            'nav_per_share' => 1000,
+            'gross_amount' => 3000,
+            'payment_method' => 'Bank',
+            'payment_reference' => 'TRANSFER-ALL-REGISTERED-MEMBERS',
+            'status' => 'approved',
+            'created_by' => $user->id,
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('shares.transfer'))
+            ->assertOk()
+            ->assertSee('TA-TRANSFER-ALL-RECIPIENT')
+            ->assertSee('All List Recipient');
+
+        $this->post(route('shares.transfer.store'), [
+            'from_member_id' => $sender->id,
+            'to_member_id' => $recipient->id,
+            'quantity' => '1.0000',
+            'reason' => 'Transfer to another registered member.',
+        ])->assertRedirect(route('shares.transfer'));
+
+        $this->assertDatabaseHas('share_transfers', [
+            'from_member_id' => $sender->id,
+            'to_member_id' => $recipient->id,
+            'status' => 'pending',
+        ]);
+    }
+
     public function test_share_transfer_reserves_shares_and_updates_member_balances_after_approval(): void
     {
         $maker = User::factory()->create(['role' => 'Treasurer']);

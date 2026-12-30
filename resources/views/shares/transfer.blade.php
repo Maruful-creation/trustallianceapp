@@ -30,9 +30,9 @@
                     <label class="form-label" for="transfer-to">Transfer to</label>
                     <select class="form-select" id="transfer-to" name="to_member_id" required>
                         <option value="">Select receiving member</option>
-                        @foreach($members as $member)
-                            <option value="{{ $member->id }}" @selected(old('to_member_id') == $member->id)>
-                                {{ $member->member_code }} — {{ $member->full_name }}
+                        @foreach($registeredMembers as $member)
+                            <option value="{{ $member->id }}" data-member-status="{{ $member->status }}" @selected(old('to_member_id') == $member->id) @disabled($member->status !== 'active')>
+                                {{ $member->member_code }} — {{ $member->full_name }}{{ $member->status === 'active' ? '' : ' (Inactive)' }}
                             </option>
                         @endforeach
                     </select>

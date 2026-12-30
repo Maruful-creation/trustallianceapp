@@ -48,10 +48,73 @@ class AdminController extends Controller
     {
         $this->authorizeSuperAdmin($request);
 
+        $search = trim((string) $request->query('search'));
+        $users = User::where('company_id', app(CompanyContext::class)->id())
+            ->with('member')
+            ->when($search !== '', function ($query) use ($search): void {
+                $query->where(function ($query) use ($search): void {
+                    $query->where('name', 'like', '%' . $search . '%')
+                        ->orWhere('email', 'like', '%' . $search . '%')
+                        ->orWhereHas('member', function ($memberQuery) use ($search): void {
+                            $memberQuery->where('member_code', 'like', '%' . $search . '%')
+                                ->orWhere('mobile', 'like', '%' . $search . '%');
+                        });
+                });
+            })
+            ->latest()
+            ->paginate(20)
+            ->withQueryString();
+
         return view('admin.users', [
-            'users' => User::where('company_id', app(CompanyContext::class)->id())->latest()->paginate(20),
+            'users' => $users,
             'members' => Member::with('user')->latest()->paginate(20, ['*'], 'members_page'),
+            'companyName' => app(CompanyContext::class)->company()?->name ?? 'Main Office',
+            'search' => $search,
         ]);
+    }
+
+    public function createUser(Request $request): RedirectResponse
+    {
+        $this->authorizeSuperAdmin($request);
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'password' => ['required', 'string', 'min:12', 'confirmed'],
+            'role' => ['required', 'in:Super Admin,User'],
+            'status' => ['required', 'in:active,suspended'],
+        ]);
+
+        $user = DB::transaction(function () use ($data, $request): User {
+            $user = User::create([
+                'name' => $data['name'],
+                'email' => strtolower(trim($data['email'])),
+                'password' => $data['password'],
+                'role' => $data['role'],
+                'status' => $data['status'],
+            ]);
+
+            AuditLog::create([
+                'user_id' => $request->user()->id,
+                'action' => 'admin.user.created',
+                'entity_type' => User::class,
+                'entity_id' => $user->id,
+                'details' => json_encode([
+                    'summary' => 'User account created.',
+                    'after' => [
+                        'name' => $user->name,
+                        'email' => $user->email,
+                        'role' => $user->role,
+                        'status' => $user->status,
+                    ],
+                ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+                'ip_address' => $request->ip(),
+            ]);
+
+            return $user;
+        });
+
+        return redirect()->route('admin.users')->with('success', 'User "' . $user->name . '" created successfully.');
     }
 
     public function updateMemberEmail(Request $request, Member $member): RedirectResponse

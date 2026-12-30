@@ -375,15 +375,22 @@
 
                 @if(isset($moduleAccess['accounting']) || isset($moduleAccess['accounts']) || isset($moduleAccess['vouchers']) || isset($moduleAccess['ledger']) || isset($moduleAccess['bank']) || isset($moduleAccess['projects']))
                     @if(isset($moduleAccess['accounting']) || isset($moduleAccess['accounts']) || isset($moduleAccess['vouchers']) || isset($moduleAccess['ledger']))
-                        <a class="nav-link" data-bs-toggle="collapse" href="#accountingMenu" role="button" aria-expanded="{{ in_array(request()->route('module'), ['accounting', 'accounts', 'vouchers', 'ledger'], true) ? 'true' : 'false' }}">
+                        <a class="nav-link" data-bs-toggle="collapse" href="#accountingMenu" role="button" aria-expanded="{{ in_array(request()->route('module'), ['accounting', 'accounts', 'vouchers', 'ledger'], true) || request()->routeIs('accounting.reports') ? 'true' : 'false' }}">
                             <span class="material-symbols-rounded">calculate</span><span>Accounting</span><span class="material-symbols-rounded ms-auto">expand_more</span>
                         </a>
-                        <div class="collapse {{ in_array(request()->route('module'), ['accounting', 'accounts', 'vouchers', 'ledger'], true) ? 'show' : '' }} submenu" id="accountingMenu">
+                        <div class="collapse {{ in_array(request()->route('module'), ['accounting', 'accounts', 'vouchers', 'ledger'], true) || request()->routeIs('accounting.reports') ? 'show' : '' }} submenu" id="accountingMenu">
                             @foreach(['accounting' => ['calculate', 'Accounting Overview'], 'accounts' => ['category', 'Chart of Accounts'], 'vouchers' => ['receipt_long', 'Vouchers & Journals'], 'ledger' => ['menu_book', 'General Ledger']] as $key => $item)
                                 @if(isset($moduleAccess[$key]))
                                     <a class="nav-link {{ request()->route('module') === $key ? 'active' : '' }}" href="{{ route('modules.show', $key) }}"><span class="material-symbols-rounded">{{ $item[0] }}</span><span>{{ $item[1] }}</span></a>
                                 @endif
                             @endforeach
+                            @if(isset($moduleAccess['accounting']))
+                                <div class="menu-label px-2 pt-2">Accounts Reports</div>
+                                <a class="nav-link {{ request()->routeIs('accounting.reports') && request()->route('report') === 'trial-balance' ? 'active' : '' }}" href="{{ route('accounting.reports', 'trial-balance') }}"><span class="material-symbols-rounded">balance</span><span>Trial Balance</span></a>
+                                <a class="nav-link {{ request()->routeIs('accounting.reports') && request()->route('report') === 'cash-flow' ? 'active' : '' }}" href="{{ route('accounting.reports', 'cash-flow') }}"><span class="material-symbols-rounded">payments</span><span>Cash Flow Statement</span></a>
+                                <a class="nav-link {{ request()->routeIs('accounting.reports') && request()->route('report') === 'balance-sheet' ? 'active' : '' }}" href="{{ route('accounting.reports', 'balance-sheet') }}"><span class="material-symbols-rounded">account_balance</span><span>Balance Sheet</span></a>
+                                <a class="nav-link {{ request()->routeIs('accounting.reports') && request()->route('report') === 'notes' ? 'active' : '' }}" href="{{ route('accounting.reports', 'notes') }}"><span class="material-symbols-rounded">description</span><span>Notes to Accounts</span></a>
+                            @endif
                         </div>
                     @endif
                     @if(isset($moduleAccess['bank']))

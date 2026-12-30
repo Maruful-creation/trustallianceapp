@@ -365,6 +365,245 @@ class AccountingController extends Controller
         ]);
     }
 
+    public function financialReport(Request $request, string $report): View
+    {
+        abort_unless(in_array($report, ['trial-balance', 'cash-flow', 'balance-sheet', 'notes'], true), 404);
+
+        $companyId = app(CompanyContext::class)->id();
+        $filters = $request->validate([
+            'from' => ['nullable', 'date_format:Y-m-d'],
+            'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
+        ]);
+        $to = $filters['to'] ?? now()->toDateString();
+        $from = $filters['from'] ?? Carbon::parse($to)->startOfYear()->toDateString();
+
+        $accounts = DB::table('accounts')
+            ->where('company_id', $companyId)
+            ->orderBy('code')
+            ->get();
+
+        $postedBalances = DB::table('journal_entry_lines as lines')
+            ->join('journal_entries as entries', 'entries.id', '=', 'lines.journal_entry_id')
+            ->where('lines.company_id', $companyId)
+            ->where('entries.company_id', $companyId)
+            ->where('entries.status', 'posted')
+            ->whereDate('entries.transaction_date', '<=', $to)
+            ->select('lines.account_id')
+            ->selectRaw('COALESCE(SUM(lines.debit), 0) as debit_total, COALESCE(SUM(lines.credit), 0) as credit_total')
+            ->groupBy('lines.account_id')
+            ->get()
+            ->keyBy('account_id');
+
+        $trialBalanceRows = $accounts->map(function (object $account) use ($postedBalances): object {
+            $balance = $postedBalances->get($account->id);
+            $net = (float) ($balance->debit_total ?? 0) - (float) ($balance->credit_total ?? 0);
+            $account->debit_balance = max($net, 0);
+            $account->credit_balance = max(-$net, 0);
+            return $account;
+        });
+
+        $periodBalances = DB::table('journal_entry_lines as lines')
+            ->join('journal_entries as entries', 'entries.id', '=', 'lines.journal_entry_id')
+            ->where('lines.company_id', $companyId)
+            ->where('entries.company_id', $companyId)
+            ->where('entries.status', 'posted')
+            ->whereDate('entries.transaction_date', '>=', $from)
+            ->whereDate('entries.transaction_date', '<=', $to)
+            ->select('lines.account_id')
+            ->selectRaw('COALESCE(SUM(lines.debit), 0) as debit_total, COALESCE(SUM(lines.credit), 0) as credit_total')
+            ->groupBy('lines.account_id')
+            ->get()
+            ->keyBy('account_id');
+
+        $assetRows = collect();
+        $liabilityRows = collect();
+        $equityRows = collect();
+        $incomeRows = collect();
+        $expenseRows = collect();
+        $yearNetIncome = 0.0;
+        $yearStart = Carbon::parse($to)->startOfYear()->toDateString();
+        $yearBalances = DB::table('journal_entry_lines as lines')
+            ->join('journal_entries as entries', 'entries.id', '=', 'lines.journal_entry_id')
+            ->where('lines.company_id', $companyId)
+            ->where('entries.company_id', $companyId)
+            ->where('entries.status', 'posted')
+            ->whereDate('entries.transaction_date', '>=', $yearStart)
+            ->whereDate('entries.transaction_date', '<=', $to)
+            ->select('lines.account_id')
+            ->selectRaw('COALESCE(SUM(lines.debit), 0) as debit_total, COALESCE(SUM(lines.credit), 0) as credit_total')
+            ->groupBy('lines.account_id')
+            ->get()
+            ->keyBy('account_id');
+
+        foreach ($accounts as $account) {
+            $balance = $postedBalances->get($account->id);
+            $debit = (float) ($balance->debit_total ?? 0);
+            $credit = (float) ($balance->credit_total ?? 0);
+            $account->balance = in_array($account->type, ['liability', 'equity', 'income'], true)
+                ? $credit - $debit
+                : $debit - $credit;
+
+            $period = $periodBalances->get($account->id);
+            $periodDebit = (float) ($period->debit_total ?? 0);
+            $periodCredit = (float) ($period->credit_total ?? 0);
+
+            if ($account->type === 'asset') $assetRows->push($account);
+            elseif ($account->type === 'liability') $liabilityRows->push($account);
+            elseif ($account->type === 'equity') $equityRows->push($account);
+            elseif ($account->type === 'income') {
+                $account->statement_amount = $periodCredit - $periodDebit;
+                $incomeRows->push($account);
+            } elseif ($account->type === 'expense') {
+                $account->statement_amount = $periodDebit - $periodCredit;
+                $expenseRows->push($account);
+            }
+
+            $year = $yearBalances->get($account->id);
+            if ($account->type === 'income') {
+                $yearNetIncome += (float) ($year->credit_total ?? 0) - (float) ($year->debit_total ?? 0);
+            } elseif ($account->type === 'expense') {
+                $yearNetIncome -= (float) ($year->debit_total ?? 0) - (float) ($year->credit_total ?? 0);
+            }
+        }
+
+        $assetRows = $assetRows->filter(fn (object $account): bool => abs($account->balance) >= 0.00005)->values();
+        $liabilityRows = $liabilityRows->filter(fn (object $account): bool => abs($account->balance) >= 0.00005)->values();
+        $equityRows = $equityRows->filter(fn (object $account): bool => abs($account->balance) >= 0.00005)->values();
+        $incomeRows = $incomeRows->filter(fn (object $account): bool => abs($account->statement_amount) >= 0.00005)->values();
+        $expenseRows = $expenseRows->filter(fn (object $account): bool => abs($account->statement_amount) >= 0.00005)->values();
+
+        $cashAccountIds = $accounts
+            ->filter(fn (object $account): bool => in_array($account->code, ['1000', '1010'], true) || str_starts_with(strtolower((string) $account->name), 'cash'))
+            ->pluck('id');
+        $cashOpeningBalance = 0.0;
+        $cashFlows = collect([
+            'Operating' => collect(['inflows' => 0.0, 'outflows' => 0.0]),
+            'Investing' => collect(['inflows' => 0.0, 'outflows' => 0.0]),
+            'Financing' => collect(['inflows' => 0.0, 'outflows' => 0.0]),
+        ]);
+
+        if ($cashAccountIds->isNotEmpty()) {
+            foreach ($accounts as $account) {
+                if (!$cashAccountIds->contains($account->id)) continue;
+                $balance = DB::table('journal_entry_lines as lines')
+                    ->join('journal_entries as entries', 'entries.id', '=', 'lines.journal_entry_id')
+                    ->where('lines.company_id', $companyId)
+                    ->where('entries.company_id', $companyId)
+                    ->where('entries.status', 'posted')
+                    ->where('lines.account_id', $account->id)
+                    ->whereDate('entries.transaction_date', '<', $from)
+                    ->selectRaw('COALESCE(SUM(lines.debit), 0) - COALESCE(SUM(lines.credit), 0) as balance')
+                    ->value('balance');
+                $cashOpeningBalance += (float) ($balance ?? 0);
+            }
+
+            $cashLines = DB::table('journal_entry_lines as lines')
+                ->join('journal_entries as entries', 'entries.id', '=', 'lines.journal_entry_id')
+                ->where('lines.company_id', $companyId)
+                ->where('entries.company_id', $companyId)
+                ->where('entries.status', 'posted')
+                ->whereIn('lines.account_id', $cashAccountIds)
+                ->whereDate('entries.transaction_date', '>=', $from)
+                ->whereDate('entries.transaction_date', '<=', $to)
+                ->select('lines.*', 'entries.voucher_number', 'entries.voucher_type', 'entries.transaction_date', 'entries.description')
+                ->orderBy('entries.transaction_date')
+                ->get();
+
+            foreach ($cashLines as $cashLine) {
+                $counterpartAccounts = DB::table('journal_entry_lines as counterpart')
+                    ->join('accounts', 'accounts.id', '=', 'counterpart.account_id')
+                    ->where('counterpart.company_id', $companyId)
+                    ->where('counterpart.journal_entry_id', $cashLine->journal_entry_id)
+                    ->where('counterpart.account_id', '!=', $cashLine->account_id)
+                    ->select('accounts.code', 'accounts.name', 'accounts.type')
+                    ->distinct()
+                    ->get();
+
+                $category = 'Operating';
+                foreach ($counterpartAccounts as $counterpart) {
+                    if (str_starts_with((string) $counterpart->code, '3')) {
+                        $category = 'Financing';
+                        break;
+                    }
+                    if (str_starts_with((string) $counterpart->code, '2') || str_contains(strtolower((string) $counterpart->name), 'project')) {
+                        $category = 'Investing';
+                        break;
+                    }
+                }
+
+                $categoryValues = $cashFlows->get($category);
+                if ((float) $cashLine->debit > 0) {
+                    $categoryValues['inflows'] = (float) $categoryValues['inflows'] + (float) $cashLine->debit;
+                }
+                if ((float) $cashLine->credit > 0) {
+                    $categoryValues['outflows'] = (float) $categoryValues['outflows'] + (float) $cashLine->credit;
+                }
+            }
+        }
+
+        $cashNet = $cashFlows->sum(function ($values): float {
+            return (float) $values->get('inflows') - (float) $values->get('outflows');
+        });
+        $cashClosingBalance = $cashOpeningBalance + $cashNet;
+
+        $postedVoucherCount = DB::table('journal_entries')
+            ->where('company_id', $companyId)
+            ->where('status', 'posted')
+            ->whereDate('transaction_date', '>=', $from)
+            ->whereDate('transaction_date', '<=', $to)
+            ->count();
+
+        $assetTotal = $assetRows->sum('balance');
+        $liabilityTotal = $liabilityRows->sum('balance');
+        $equityTotal = $equityRows->sum('balance');
+        $trialDebitTotal = $trialBalanceRows->sum('debit_balance');
+        $trialCreditTotal = $trialBalanceRows->sum('credit_balance');
+        $incomeTotal = $incomeRows->sum('statement_amount');
+        $expenseTotal = $expenseRows->sum('statement_amount');
+
+        $notes = [
+            'reporting_period' => Carbon::parse($from)->format('d M Y') . ' to ' . Carbon::parse($to)->format('d M Y'),
+            'account_count' => $accounts->count(),
+            'active_account_count' => $accounts->where('is_active', true)->count(),
+            'posted_voucher_count' => $postedVoucherCount,
+            'posted_line_count' => DB::table('journal_entry_lines as lines')
+                ->join('journal_entries as entries', 'entries.id', '=', 'lines.journal_entry_id')
+                ->where('lines.company_id', $companyId)
+                ->where('entries.company_id', $companyId)
+                ->where('entries.status', 'posted')
+                ->whereDate('entries.transaction_date', '>=', $from)
+                ->whereDate('entries.transaction_date', '<=', $to)
+                ->count(),
+        ];
+
+        return view('accounting.financial-report', [
+            'report' => $report,
+            'from' => $from,
+            'to' => $to,
+            'accounts' => $accounts,
+            'trialBalanceRows' => $trialBalanceRows,
+            'trialDebitTotal' => $trialDebitTotal,
+            'trialCreditTotal' => $trialCreditTotal,
+            'assetRows' => $assetRows,
+            'liabilityRows' => $liabilityRows,
+            'equityRows' => $equityRows,
+            'incomeRows' => $incomeRows,
+            'expenseRows' => $expenseRows,
+            'incomeTotal' => $incomeTotal,
+            'expenseTotal' => $expenseTotal,
+            'netIncome' => $incomeTotal - $expenseTotal,
+            'yearNetIncome' => $yearNetIncome,
+            'assetTotal' => $assetTotal,
+            'liabilityTotal' => $liabilityTotal,
+            'equityTotal' => $equityTotal,
+            'balanceSheetDifference' => $assetTotal - ($liabilityTotal + $equityTotal + $yearNetIncome),
+            'cashOpeningBalance' => $cashOpeningBalance,
+            'cashClosingBalance' => $cashClosingBalance,
+            'cashFlows' => $cashFlows,
+            'notes' => $notes,
+        ]);
+    }
+
     private function canPostVouchers(User $user): bool
     {
         return $user->role === 'Super Admin' || DB::table('role_module_permissions')

@@ -38,6 +38,11 @@ Route::middleware(['auth', 'company.context'])->group(function () {
             ->whereNumber('accountId')
             ->name('accounting.accounts.toggle');
     });
+    Route::middleware('module.access:accounting')->group(function () {
+        Route::get('/accounting/reports/{report}', [AccountingController::class, 'financialReport'])
+            ->whereIn('report', ['trial-balance', 'cash-flow', 'balance-sheet', 'notes'])
+            ->name('accounting.reports');
+    });
     Route::middleware('module.access:vouchers')->group(function () {
         Route::post('/accounting/vouchers', [AccountingController::class, 'storeVoucher'])->name('accounting.vouchers.store');
         Route::post('/accounting/vouchers/{entry}/post', [AccountingController::class, 'postVoucher'])->name('accounting.vouchers.post');

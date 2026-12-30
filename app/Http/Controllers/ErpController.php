@@ -96,9 +96,19 @@ class ErpController extends Controller
     {
         abort_unless($request->user()->role === 'Member', 403);
 
-        return Member::query()
+        $member = $request->attributes->get('memberPortalMember');
+
+        if ($member instanceof Member) {
+            return $member;
+        }
+
+        $members = Member::query()
             ->where('user_id', $request->user()->id)
-            ->firstOrFail();
+            ->where('company_id', app(CompanyContext::class)->id())
+            ->get();
+        abort_unless($members->count() === 1, 403, 'Your account is not linked to exactly one member record.');
+
+        return $members->first();
     }
 
     public function module(string $module): View

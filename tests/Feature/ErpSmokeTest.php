@@ -198,6 +198,33 @@ class ErpSmokeTest extends TestCase
             ->assertDontSee('Other Portal Member');
     }
 
+    public function test_member_portal_requires_exactly_one_linked_member_record(): void
+    {
+        $user = User::factory()->create(['role' => 'Member']);
+
+        $this->actingAs($user)
+            ->get(route('member.login-ids'))
+            ->assertForbidden();
+
+        \App\Models\Member::create([
+            'member_code' => 'TA-LINKED-ONE',
+            'user_id' => $user->id,
+            'full_name' => 'Linked Member One',
+            'mobile' => '01700000026',
+            'status' => 'active',
+        ]);
+        \App\Models\Member::create([
+            'member_code' => 'TA-LINKED-TWO',
+            'user_id' => $user->id,
+            'full_name' => 'Linked Member Two',
+            'mobile' => '01700000027',
+            'status' => 'active',
+        ]);
+
+        $this->get(route('member.login-ids'))
+            ->assertForbidden();
+    }
+
     public function test_non_members_cannot_open_member_portal_pages(): void
     {
         $user = User::factory()->create(['role' => 'Operator']);

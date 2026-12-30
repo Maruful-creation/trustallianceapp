@@ -95,8 +95,16 @@ class ReportController extends Controller
     {
         $companyId = app(CompanyContext::class)->id();
         $currentMember = $request->user()->role === 'Member'
-            ? Member::query()->where('user_id', $request->user()->id)->firstOrFail()
+            ? $request->attributes->get('memberPortalMember')
             : null;
+        if ($request->user()->role === 'Member' && !($currentMember instanceof Member)) {
+            $members = Member::query()
+                ->where('user_id', $request->user()->id)
+                ->where('company_id', $companyId)
+                ->get();
+            abort_unless($members->count() === 1, 403, 'Your account is not linked to exactly one member record.');
+            $currentMember = $members->first();
+        }
         $filters = $request->validate([
             'member_id' => ['nullable', 'integer', Rule::exists('members', 'id')->where('company_id', $companyId)],
             'from' => ['nullable', 'date_format:Y-m-d'],

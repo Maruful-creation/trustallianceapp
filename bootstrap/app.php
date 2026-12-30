@@ -4,6 +4,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use App\Http\Middleware\EnsureModuleAccess;
+use App\Http\Middleware\EnsureMemberPortal;
 use App\Http\Middleware\SetCompanyContext;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -17,6 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'module.access' => EnsureModuleAccess::class,
             'company.context' => SetCompanyContext::class,
+            'member.portal' => EnsureMemberPortal::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

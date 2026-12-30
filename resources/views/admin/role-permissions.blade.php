@@ -3,7 +3,7 @@
 <div class="d-flex justify-content-between align-items-center mb-3">
     <div>
         <h3 class="mb-1 d-flex align-items-center gap-2"><span class="material-symbols-rounded text-gold">lock_person</span>Role Panel Permissions</h3>
-        <small class="text-muted">Choose which ERP panels each user role can access.</small>
+        <small class="text-muted">Manage every module and submenu permission for each user role in one place.</small>
     </div>
 </div>
 <div class="alert alert-info">
@@ -24,30 +24,35 @@
         <span class="text-muted small">Panel access</span>
     </div>
     <div class="card-body">
-        <div class="row g-2">
-            @foreach($modules as $key => $label)
-                <div class="col-md-6 col-xl-4">
-                    <label class="border rounded p-3 d-flex align-items-center gap-2 h-100 w-100">
-                        <input class="form-check-input m-0" type="checkbox" name="permissions[]" value="{{ $key }}" @checked(in_array($key, $permissions, true))>
-                        <span>{{ $label }}</span>
-                    </label>
-                </div>
+        <div class="row g-3">
+            @foreach($permissionGroups as $group => $items)
+                <section class="col-12 col-xl-6">
+                    <div class="border rounded h-100">
+                        <h6 class="bg-light border-bottom rounded-top p-3 mb-0">{{ $group }}</h6>
+                        <div class="p-3">
+                            @foreach($items as $moduleKey => $submenuKeys)
+                                @if(isset($modules[$moduleKey]))
+                                    <label class="d-flex align-items-center gap-2 py-2 fw-semibold">
+                                        <input class="form-check-input m-0" type="checkbox" name="permissions[]" value="{{ $moduleKey }}" @checked(in_array($moduleKey, $permissions, true))>
+                                        <span>{{ $modules[$moduleKey] }}</span>
+                                        <small class="text-muted ms-auto">Module</small>
+                                    </label>
+                                @endif
+                                @foreach($submenuKeys as $submenuKey)
+                                    @if(isset($submodules[$submenuKey]))
+                                        <label class="d-flex align-items-center gap-2 py-2 ps-4 border-top">
+                                            <input class="form-check-input m-0" type="checkbox" name="permissions[]" value="{{ $submenuKey }}" @checked(in_array($submenuKey, $permissions, true))>
+                                            <span>{{ $submodules[$submenuKey] }}</span>
+                                            <small class="text-muted ms-auto">Submenu</small>
+                                        </label>
+                                    @endif
+                                @endforeach
+                            @endforeach
+                        </div>
+                    </div>
+                </section>
             @endforeach
         </div>
-        @if(config('erp_submodules'))
-            <hr>
-            <h6 class="mb-2">Sub-panel access</h6>
-            <div class="row g-2">
-                @foreach(config('erp_submodules') as $key => $label)
-                    <div class="col-md-6 col-xl-4">
-                        <label class="border rounded p-3 d-flex align-items-center gap-2 h-100 w-100">
-                            <input class="form-check-input m-0" type="checkbox" name="permissions[]" value="{{ $key }}" @checked(in_array($key, $permissions, true))>
-                            <span><small class="text-muted d-block">{{ str_starts_with($key, 'accounting.') ? 'Accounting' : ucfirst(explode('.', $key)[0]) }}</small>{{ $label }}</span>
-                        </label>
-                    </div>
-                @endforeach
-            </div>
-        @endif
         <hr>
         <div class="form-check">
             <input class="form-check-input" type="checkbox" id="can-post-vouchers" name="can_post_vouchers" value="1" @checked($canPostVouchers)>

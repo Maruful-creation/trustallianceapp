@@ -3322,10 +3322,18 @@ class ErpSmokeTest extends TestCase
             ->get('/modules/bank')
             ->assertForbidden();
 
-        $this->actingAs($admin)
+        $permissionsPage = $this->actingAs($admin)
             ->get('/admin/role-permissions?role=Operator')
             ->assertOk()
-            ->assertSee('Role Panel Permissions');
+            ->assertSee('Role Panel Permissions')
+            ->assertSee('Finance &amp; Investments', false)
+            ->assertSee('Submenu');
+        foreach (array_keys(config('erp_modules')) as $moduleKey) {
+            $permissionsPage->assertSee('value="' . $moduleKey . '"', false);
+        }
+        foreach (array_keys(config('erp_submodules')) as $submenuKey) {
+            $permissionsPage->assertSee('value="' . $submenuKey . '"', false);
+        }
 
         $this->actingAs($admin)
             ->post('/admin/role-permissions', [

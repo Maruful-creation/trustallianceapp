@@ -195,6 +195,39 @@ class AdminController extends Controller
 
         $roles = ['Treasurer', 'Accountant', 'Operator', 'Auditor', 'Member'];
         $modules = config('erp_modules');
+        $submodules = config('erp_submodules', []);
+        $permissionGroups = [
+            'Dashboard & Approvals' => [
+                'dashboard' => [],
+                'approvals' => [],
+            ],
+            'Membership' => [
+                'members' => ['membership.members'],
+                'applications' => ['membership.applications'],
+                'kyc' => [],
+                'status' => ['membership.status'],
+            ],
+            'Share Capital' => [
+                'shares' => ['shares.purchases', 'shares.transfer'],
+                'register' => ['shares.register'],
+                'nav' => ['shares.nav'],
+            ],
+            'Finance & Investments' => [
+                'accounting' => ['accounting.overview'],
+                'accounts' => ['accounting.accounts'],
+                'vouchers' => ['accounting.vouchers'],
+                'ledger' => ['accounting.ledger'],
+                'bank' => ['accounting.bank'],
+                'projects' => [],
+            ],
+            'Governance' => [
+                'governance' => [],
+                'withdrawals' => [],
+            ],
+            'Reports' => [
+                'reports' => [],
+            ],
+        ];
         $selectedRole = $request->query('role', $roles[0]);
         abort_unless(in_array($selectedRole, $roles, true), 404);
 
@@ -209,7 +242,15 @@ class AdminController extends Controller
             ->where('can_post', true)
             ->exists();
 
-        return view('admin.role-permissions', compact('roles', 'modules', 'selectedRole', 'permissions', 'canPostVouchers'));
+        return view('admin.role-permissions', compact(
+            'roles',
+            'modules',
+            'submodules',
+            'permissionGroups',
+            'selectedRole',
+            'permissions',
+            'canPostVouchers'
+        ));
     }
 
     public function updateRolePermissions(Request $request): RedirectResponse

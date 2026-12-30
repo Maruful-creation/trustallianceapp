@@ -385,11 +385,15 @@
                                 @endif
                             @endforeach
                             @if(isset($moduleAccess['accounting']))
-                                <div class="menu-label px-2 pt-2">Accounts Reports</div>
-                                <a class="nav-link {{ request()->routeIs('accounting.reports') && request()->route('report') === 'trial-balance' ? 'active' : '' }}" href="{{ route('accounting.reports', 'trial-balance') }}"><span class="material-symbols-rounded">balance</span><span>Trial Balance</span></a>
-                                <a class="nav-link {{ request()->routeIs('accounting.reports') && request()->route('report') === 'cash-flow' ? 'active' : '' }}" href="{{ route('accounting.reports', 'cash-flow') }}"><span class="material-symbols-rounded">payments</span><span>Cash Flow Statement</span></a>
-                                <a class="nav-link {{ request()->routeIs('accounting.reports') && request()->route('report') === 'balance-sheet' ? 'active' : '' }}" href="{{ route('accounting.reports', 'balance-sheet') }}"><span class="material-symbols-rounded">account_balance</span><span>Balance Sheet</span></a>
-                                <a class="nav-link {{ request()->routeIs('accounting.reports') && request()->route('report') === 'notes' ? 'active' : '' }}" href="{{ route('accounting.reports', 'notes') }}"><span class="material-symbols-rounded">description</span><span>Notes to Accounts</span></a>
+                                <a class="nav-link" data-bs-toggle="collapse" href="#accountReportsMenu" role="button" aria-expanded="{{ request()->routeIs('accounting.reports') ? 'true' : 'false' }}">
+                                    <span class="material-symbols-rounded">assessment</span><span>Accounts Reports</span><span class="material-symbols-rounded ms-auto">expand_more</span>
+                                </a>
+                                <div class="collapse {{ request()->routeIs('accounting.reports') ? 'show' : '' }} submenu" id="accountReportsMenu">
+                                    <a class="nav-link {{ request()->routeIs('accounting.reports') && request()->route('report') === 'trial-balance' ? 'active' : '' }}" href="{{ route('accounting.reports', 'trial-balance') }}"><span class="material-symbols-rounded">balance</span><span>Trial Balance</span></a>
+                                    <a class="nav-link {{ request()->routeIs('accounting.reports') && request()->route('report') === 'cash-flow' ? 'active' : '' }}" href="{{ route('accounting.reports', 'cash-flow') }}"><span class="material-symbols-rounded">payments</span><span>Cash Flow Statement</span></a>
+                                    <a class="nav-link {{ request()->routeIs('accounting.reports') && request()->route('report') === 'balance-sheet' ? 'active' : '' }}" href="{{ route('accounting.reports', 'balance-sheet') }}"><span class="material-symbols-rounded">account_balance</span><span>Balance Sheet</span></a>
+                                    <a class="nav-link {{ request()->routeIs('accounting.reports') && request()->route('report') === 'notes' ? 'active' : '' }}" href="{{ route('accounting.reports', 'notes') }}"><span class="material-symbols-rounded">description</span><span>Notes to Accounts</span></a>
+                                </div>
                             @endif
                         </div>
                     @endif

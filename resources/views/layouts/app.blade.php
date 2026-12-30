@@ -54,6 +54,7 @@
         .sidebar-toggle { color:#475569; }
         .sidebar-toggle:hover, .sidebar-toggle:focus { color:#1d4ed8; background:#eaf2ff; }
         .sidebar-brand-toggle { width:34px; height:34px; margin-left:auto; padding:0; flex:0 0 34px; }
+        .sidebar-mobile-close,.mobile-menu-toggle,.mobile-sidebar-backdrop { display:none; }
         .metric-card { border:0; border-left:4px solid var(--gold); box-shadow:0 3px 14px rgba(37,99,235,.08); }
         .chart-card { height:100%; border:0; box-shadow:0 3px 14px rgba(37,99,235,.08); }
         .chart-card .card-body { padding:1.25rem; }
@@ -200,23 +201,104 @@
             .sidebar-collapsed .sidebar form .btn { padding-right:.25rem; padding-left:.25rem; }
         }
         @media (max-width:767px) {
-            .app-shell-row { flex-wrap:wrap; }
-            .app-shell-row > .sidebar { flex:0 0 100%; width:100%; max-width:100%; min-height:auto; max-height:none; position:relative; }
+            .app-shell-row { flex-wrap:nowrap; }
+            .app-shell-row > .sidebar {
+                position:fixed;
+                z-index:1050;
+                top:0;
+                bottom:0;
+                left:0;
+                flex:0 0 min(360px, 88vw);
+                width:min(360px, 88vw);
+                max-width:88vw;
+                min-height:0;
+                max-height:100vh;
+                max-height:100dvh;
+                padding:1rem !important;
+                overflow-x:hidden;
+                overflow-y:auto;
+                overscroll-behavior:contain;
+                transform:translateX(-100%);
+                visibility:hidden;
+                transition:transform .24s ease, visibility .24s ease;
+                box-shadow:8px 0 28px rgba(15,23,42,.16);
+            }
+            .app-shell-row.sidebar-open > .sidebar { transform:translateX(0); visibility:visible; }
             .app-shell-row > .content { flex:0 0 100%; width:100%; max-width:100%; }
+            .sidebar .sidebar-brand { gap:.75rem !important; padding:.75rem 0 1rem !important; margin-bottom:1rem !important; }
+            .sidebar .brand-logo { width:68px; height:68px; flex:0 0 68px; }
+            .sidebar .brand { max-width:145px; font-size:1.05rem; line-height:1.3; }
+            .sidebar .sidebar-mobile-close {
+                display:inline-flex;
+                align-items:center;
+                justify-content:center;
+                width:44px;
+                height:44px;
+                margin-left:auto;
+                padding:0;
+                flex:0 0 44px;
+                color:#1d4ed8;
+                background:#eaf2ff;
+                border:0;
+                border-radius:.5rem;
+            }
+            .sidebar .sidebar-mobile-close .material-symbols-rounded { font-size:26px; }
+            .sidebar .sidebar-brand-toggle,.sidebar .nav-link { min-height:48px; }
+            .sidebar .nav-link { gap:.8rem; padding:.72rem .8rem; font-size:1rem; }
+            .sidebar .submenu .nav-link { min-height:44px; }
+            .sidebar nav > .nav-link { margin-bottom:.2rem; }
+            .sidebar form { padding:0 .25rem !important; }
             .sidebar-toggle { display:none !important; }
+            .mobile-menu-toggle {
+                display:inline-flex;
+                align-items:center;
+                justify-content:center;
+                width:44px;
+                height:44px;
+                flex:0 0 44px;
+                padding:0;
+                color:#1d4ed8;
+                border-color:#dbeafe;
+            }
+            .mobile-menu-toggle .material-symbols-rounded { font-size:25px; }
+            .mobile-sidebar-backdrop:not([hidden]) {
+                display:block;
+                position:fixed;
+                z-index:1040;
+                inset:0;
+                width:100%;
+                height:100%;
+                padding:0;
+                border:0;
+                background:rgba(15,23,42,.48);
+            }
+            body.mobile-menu-open { overflow:hidden; }
+            body.mobile-menu-open .topbar { z-index:1060; }
+            .content { min-height:100vh; }
+            .content.p-4 { padding:.75rem !important; }
+            .topbar { gap:.5rem; margin-bottom:1rem !important; padding:.5rem !important; }
+            .topbar > div:first-child { min-width:0; gap:.5rem !important; }
+            .topbar > div:first-child > div { min-width:0; }
+            .topbar > div:first-child strong { display:block; overflow:hidden; max-width:42vw; text-overflow:ellipsis; white-space:nowrap; font-size:.9rem; }
+            .topbar > div:first-child .small { display:none; }
+            .topbar > div:last-child { gap:.35rem !important; }
+            .topbar .company-header-logo { width:32px; height:32px; flex:0 0 32px; }
+            .topbar .profile-icon,.topbar .profile-photo { width:2.25rem; height:2.25rem; }
         }
     </style>
 </head>
 <body>
 <div class="container-fluid">
     <div class="row app-shell-row" data-sidebar-shell>
-        <aside id="appSidebar" class="col-lg-2 col-md-3 sidebar p-3">
+        <button type="button" class="mobile-sidebar-backdrop" data-mobile-sidebar-backdrop aria-label="Close navigation" hidden></button>
+        <aside id="appSidebar" class="col-lg-2 col-md-3 sidebar p-3" aria-label="Primary navigation">
             <div class="sidebar-brand d-flex align-items-center gap-2 px-2 py-3 mb-3">
                 <img src="{{ asset('asset/icon.jpg') }}" class="brand-logo" alt="TRUST ALLIANCE logo">
                 <div class="sidebar-brand-copy">
                     <div class="brand">{{ $activeCompany?->name ?? 'TRUST ALLIANCE' }}</div>
                     <small class="text-secondary">ERP System</small>
                 </div>
+                <button type="button" class="sidebar-mobile-close" data-mobile-sidebar-close aria-label="Close navigation"><span class="material-symbols-rounded" aria-hidden="true">chevron_left</span></button>
                 <button
                     type="button"
                     class="btn btn-light btn-sm btn-icon sidebar-toggle sidebar-brand-toggle"
@@ -357,6 +439,15 @@
         <main class="col-lg-10 col-md-9 content p-4">
             <header class="topbar px-3 py-2 mb-4 d-flex align-items-center justify-content-between" aria-label="Application header">
                 <div class="d-flex align-items-center gap-2">
+                    <button
+                        type="button"
+                        class="btn btn-light btn-sm btn-icon mobile-menu-toggle"
+                        data-mobile-menu-toggle
+                        aria-controls="appSidebar"
+                        aria-expanded="false"
+                        aria-label="Open navigation"
+                        title="Open navigation"
+                    ><span class="material-symbols-rounded" aria-hidden="true">menu</span></button>
                     <button
                         type="button"
                         class="btn btn-light btn-sm btn-icon sidebar-toggle"

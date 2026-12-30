@@ -37,6 +37,7 @@ class AccountingController extends Controller
             'code' => ['required', 'string', 'max:50', Rule::unique('accounts', 'code')->where('company_id', $companyId)],
             'name' => ['required', 'string', 'max:255'],
             'type' => ['required', Rule::in(['asset', 'liability', 'equity', 'income', 'expense'])],
+            'sub_type' => ['nullable', 'string', 'max:100'],
         ]);
 
         DB::transaction(function () use ($data, $request, $companyId): void {
@@ -45,6 +46,7 @@ class AccountingController extends Controller
                 'code' => trim($data['code']),
                 'name' => trim($data['name']),
                 'type' => $data['type'],
+                'sub_type' => isset($data['sub_type']) ? trim($data['sub_type']) ?: null : null,
                 'is_active' => true,
                 'created_at' => now(),
                 'updated_at' => now(),
@@ -57,6 +59,48 @@ class AccountingController extends Controller
         });
 
         return redirect()->route('modules.show', 'accounts')->with('success', 'Account created.');
+    }
+
+    public function updateAccount(Request $request, int $accountId): RedirectResponse
+    {
+        $this->authorizeAccountManagement($request);
+        $companyId = app(CompanyContext::class)->id();
+        $request->merge(['code' => trim((string) $request->input('code'))]);
+        $data = $request->validate([
+            'code' => ['required', 'string', 'max:50', Rule::unique('accounts', 'code')->where('company_id', $companyId)->ignore($accountId)],
+            'name' => ['required', 'string', 'max:255'],
+            'type' => ['required', Rule::in(['asset', 'liability', 'equity', 'income', 'expense'])],
+            'sub_type' => ['nullable', 'string', 'max:100'],
+        ]);
+
+        DB::transaction(function () use ($accountId, $data, $request, $companyId): void {
+            $account = DB::table('accounts')->where('company_id', $companyId)->where('id', $accountId)->lockForUpdate()->first();
+            abort_unless($account, 404);
+            $before = [
+                'code' => $account->code,
+                'name' => $account->name,
+                'type' => $account->type,
+                'sub_type' => $account->sub_type ?? null,
+            ];
+            $after = [
+                'code' => trim($data['code']),
+                'name' => trim($data['name']),
+                'type' => $data['type'],
+                'sub_type' => isset($data['sub_type']) ? trim($data['sub_type']) ?: null : null,
+            ];
+
+            DB::table('accounts')->where('company_id', $companyId)->where('id', $accountId)->update([
+                ...$after,
+                'updated_at' => now(),
+            ]);
+            $this->audit($request, 'account.updated', 'Account', $accountId, [
+                'summary' => 'Chart of accounts record updated.',
+                'before' => $before,
+                'after' => $after,
+            ]);
+        });
+
+        return redirect()->route('modules.show', 'accounts')->with('success', 'Account updated.');
     }
 
     public function toggleAccount(Request $request, int $accountId): RedirectResponse

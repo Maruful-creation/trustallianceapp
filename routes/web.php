@@ -34,6 +34,9 @@ Route::middleware(['auth', 'company.context'])->group(function () {
     Route::middleware('module.access:dashboard')->get('/dashboard', [ErpController::class, 'dashboard'])->name('dashboard');
     Route::middleware('module.access:accounts')->group(function () {
         Route::post('/accounting/accounts', [AccountingController::class, 'storeAccount'])->name('accounting.accounts.store');
+        Route::put('/accounting/accounts/{accountId}', [AccountingController::class, 'updateAccount'])
+            ->whereNumber('accountId')
+            ->name('accounting.accounts.update');
         Route::post('/accounting/accounts/{accountId}/toggle', [AccountingController::class, 'toggleAccount'])
             ->whereNumber('accountId')
             ->name('accounting.accounts.toggle');

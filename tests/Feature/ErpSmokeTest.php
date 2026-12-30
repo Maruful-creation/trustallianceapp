@@ -1089,15 +1089,30 @@ class ErpSmokeTest extends TestCase
             'code' => 'TEST-1200',
             'name' => 'Test Operating Cash',
             'type' => 'asset',
+            'sub_type' => 'Current Asset',
         ])->assertRedirect(route('modules.show', 'accounts'));
 
         $this->assertDatabaseHas('accounts', [
             'code' => 'TEST-1200',
             'name' => 'Test Operating Cash',
             'type' => 'asset',
+            'sub_type' => 'Current Asset',
             'is_active' => true,
         ]);
         $accountId = (int) DB::table('accounts')->where('code', 'TEST-1200')->value('id');
+
+        $this->put(route('accounting.accounts.update', $accountId), [
+            'code' => 'TEST-1201',
+            'name' => 'Updated Operating Cash',
+            'type' => 'asset',
+            'sub_type' => 'Bank Cash',
+        ])->assertRedirect(route('modules.show', 'accounts'));
+        $this->assertDatabaseHas('accounts', [
+            'id' => $accountId,
+            'code' => 'TEST-1201',
+            'name' => 'Updated Operating Cash',
+            'sub_type' => 'Bank Cash',
+        ]);
 
         $this->post(route('accounting.accounts.toggle', $accountId))
             ->assertRedirect(route('modules.show', 'accounts'));

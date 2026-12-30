@@ -23,6 +23,8 @@
     .status-pill::before { width:6px; height:6px; border-radius:50%; background:currentColor; content:""; }
     .row-action-btn { width:34px; height:34px; border:1px solid #dbe4f0; border-radius:.45rem; background:#fff; color:#475569; }
     .row-action-btn:hover { border-color:#93c5fd; background:#eff6ff; color:#2563eb; }
+    .user-action-icon { display:flex; align-items:center; justify-content:center; width:42px; height:40px; padding:.5rem; }
+    .user-action-icon .material-symbols-rounded { font-size:1.35rem; }
     .member-section { margin-top:1.25rem; }
     .member-section .card { border:0; border-radius:.65rem; box-shadow:0 3px 14px rgba(23,59,115,.06); }
     @media (max-width:767px) {
@@ -86,9 +88,9 @@
                                 <span class="material-symbols-rounded">more_vert</span>
                             </button>
                             <ul class="dropdown-menu dropdown-menu-end">
-                                <li><button class="dropdown-item d-flex align-items-center gap-2" type="button" data-bs-toggle="modal" data-bs-target="#editUserModal{{ $user->id }}"><span class="material-symbols-rounded">edit</span>Edit Account</button></li>
+                                <li><button class="dropdown-item user-action-icon" type="button" data-bs-toggle="modal" data-bs-target="#editUserModal{{ $user->id }}" title="Edit Account" aria-label="Edit Account"><span class="material-symbols-rounded" aria-hidden="true">edit</span></button></li>
                                 @if($user->role === 'User')
-                                    <li><a class="dropdown-item d-flex align-items-center gap-2" href="{{ route('admin.users.permissions', $user) }}"><span class="material-symbols-rounded">tune</span>Manage Permissions</a></li>
+                                    <li><a class="dropdown-item user-action-icon" href="{{ route('admin.users.permissions', $user) }}" title="Manage Permissions" aria-label="Manage Permissions"><span class="material-symbols-rounded" aria-hidden="true">tune</span></a></li>
                                 @endif
                             </ul>
                         </div>

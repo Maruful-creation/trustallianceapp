@@ -73,6 +73,11 @@
     .permission-status.not-permitted {
         color: #64748b;
     }
+    .permission-status .material-symbols-rounded {
+        display: block;
+        font-size: 1.35rem;
+        line-height: 1;
+    }
     @media (max-width: 575px) {
         .permission-row {
             align-items: flex-start;
@@ -113,8 +118,8 @@
                         @checked(in_array($moduleKey, $permissions, true))
                         aria-label="{{ $moduleLabel }}"
                     >
-                    <span class="permission-status {{ in_array($moduleKey, $permissions, true) ? '' : 'not-permitted' }}">
-                        {{ in_array($moduleKey, $permissions, true) ? 'Permitted' : 'Not Permited' }}
+                    <span class="permission-status {{ in_array($moduleKey, $permissions, true) ? '' : 'not-permitted' }}" aria-label="{{ in_array($moduleKey, $permissions, true) ? 'Permitted' : 'Not permitted' }}">
+                        <span class="material-symbols-rounded" aria-hidden="true">{{ in_array($moduleKey, $permissions, true) ? 'check_circle' : 'block' }}</span>
                     </span>
                 </label>
             </li>
@@ -131,8 +136,8 @@
                         @checked(in_array($submenuKey, $permissions, true))
                         aria-label="{{ $submenuLabel }}"
                     >
-                    <span class="permission-status {{ in_array($submenuKey, $permissions, true) ? '' : 'not-permitted' }}">
-                        {{ in_array($submenuKey, $permissions, true) ? 'Permitted' : 'Not Permited' }}
+                    <span class="permission-status {{ in_array($submenuKey, $permissions, true) ? '' : 'not-permitted' }}" aria-label="{{ in_array($submenuKey, $permissions, true) ? 'Permitted' : 'Not permitted' }}">
+                        <span class="material-symbols-rounded" aria-hidden="true">{{ in_array($submenuKey, $permissions, true) ? 'check_circle' : 'block' }}</span>
                     </span>
                 </label>
             </li>
@@ -144,7 +149,8 @@
     document.querySelectorAll('.permission-switch').forEach(function (switchInput) {
         switchInput.addEventListener('change', function () {
             const status = switchInput.closest('.permission-control').querySelector('.permission-status');
-            status.textContent = switchInput.checked ? 'Permitted' : 'Not Permited';
+            status.setAttribute('aria-label', switchInput.checked ? 'Permitted' : 'Not permitted');
+            status.querySelector('.material-symbols-rounded').textContent = switchInput.checked ? 'check_circle' : 'block';
             status.classList.toggle('not-permitted', !switchInput.checked);
             switchInput.form.submit();
         });
